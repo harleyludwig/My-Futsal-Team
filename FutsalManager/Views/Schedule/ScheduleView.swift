@@ -1,0 +1,168 @@
+import SwiftUI
+import SwiftData
+
+struct ScheduleView: View {
+    let season: Season
+    @Environment(\.modelContext) private var context
+
+    @State private var showAddGame = false
+    @State private var entryGame: Game?
+
+    private var viewModel: ScheduleViewModel { ScheduleViewModel(context: context) }
+
+    private var upcoming: [Game] {
+        (season.games ?? [])
+            .filter { $0.status == "scheduled" }
+            .sorted { $0.date < $1.date }
+    }
+
+    private var completed: [Game] {
+        (season.games ?? [])
+            .filter { $0.status == "completed" }
+            .sorted { $0.date > $1.date }
+    }
+
+    private var teamName: String {
+        season.teamName.isEmpty ? "Us" : season.teamName
+    }
+
+    private static let dateFmt: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return f
+    }()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if upcoming.isEmpty && completed.isEmpty {
+                    EmptyStateView(
+                        icon: "calendar",
+                        title: "No Games Yet",
+                        subtitle: "Tap + to schedule your first game."
+                    )
+                } else {
+                    List {
+                        if !upcoming.isEmpty {
+                            Section("Upcoming (\(upcoming.count))") {
+                                ForEach(upcoming) { game in
+                                    Button {
+                                        entryGame = game
+                                    } label: {
+                                        upcomingRow(game)
+                                    }
+                                    .tint(.primary)
+                                    .swipeActions {
+                                        Button(role: .destructive) {
+                                            viewModel.deleteGame(game, in: season)
+                                        } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if !completed.isEmpty {
+                            Section("Completed (\(completed.count))") {
+                                ForEach(completed) { game in
+                                    NavigationLink {
+                                        GameDetailView(game: game, season: season)
+                                    } label: {
+                                        completedRow(game)
+                                    }
+                                    .swipeActions {
+                                        Button(role: .destructive) {
+                                            viewModel.deleteGame(game, in: season)
+                                        } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Schedule")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showAddGame = true } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $showAddGame) {
+                AddGameView(season: season, viewModel: viewModel)
+            }
+            .sheet(item: $entryGame) { game in
+                GameEntryView(game: game, season: season, viewModel: viewModel)
+            }
+        }
+    }
+
+    // MARK: - Rows
+
+    private func upcomingRow(_ game: Game) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Image(systemName: "calendar")
+                    .foregroundStyle(season.primaryColor)
+                Text(Self.dateFmt.string(from: game.date))
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 4) {
+                Text("vs \(game.opponentName.isEmpty ? "Opponent" : game.opponentName)")
+                    .font(.body.weight(.semibold))
+                if !game.location.isEmpty {
+                    Text("@ \(game.location)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func completedRow(_ game: Game) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(Self.dateFmt.string(from: game.date))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+
+            HStack(spacing: 4) {
+                Text(teamName).font(.subheadline).foregroundStyle(.secondary)
+                Text("\(game.ourScore)")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(game.ourScore > game.opponentScore ? .green : .primary)
+                Text("–").font(.subheadline).foregroundStyle(.secondary)
+                Text("\(game.opponentScore)")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(game.opponentScore > game.ourScore ? .red : .primary)
+                Text(game.opponentName.isEmpty ? "Opponent" : game.opponentName)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            let (label, color): (String, Color) =
+                game.ourScore > game.opponentScore ? ("WIN", .green) :
+                game.ourScore < game.opponentScore ? ("LOSS", .red) :
+                                                     ("DRAW", .orange)
+            Text(label)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(color))
+        }
+        .padding(.vertical, 2)
+    }
+}
