@@ -83,14 +83,32 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Logo (Nile Garden crest — fixed asset, full bleed)
+    // MARK: - Logo (user-uploaded crest, with generic fallback)
 
+    @ViewBuilder
     private var logoView: some View {
-        Image("Crest")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 220, height: 240)
-            .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+        let shape = RoundedRectangle(cornerRadius: 16)
+        if let data = season.logoData, let uiImage = UIImage(data: data) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 220, height: 240)
+                .background(season.secondaryColor.opacity(0.08))
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 4))
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+        } else {
+            shape
+                .fill(season.secondaryColor.opacity(0.15))
+                .frame(width: 220, height: 240)
+                .overlay {
+                    Image(systemName: "soccerball")
+                        .font(.system(size: 100))
+                        .foregroundStyle(season.secondaryColor)
+                }
+                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 4))
+                .shadow(color: .black.opacity(0.1), radius: 6, y: 3)
+        }
     }
 
     // MARK: - Record card

@@ -4,7 +4,14 @@ struct SettingsView: View {
     let season: Season
     let monitor: SyncMonitor
 
+    @State private var showPhotoOptions = false
+    @State private var showCamera = false
+    @State private var showLibrary = false
     @State private var showSeasonManager = false
+
+    // Local @State mirrors for ColorPicker bindings
+    @State private var primaryColor: Color = .blue
+    @State private var secondaryColor: Color = .orange
 
     private static let timeFmt: DateFormatter = {
         let f = DateFormatter()
@@ -21,6 +28,25 @@ struct SettingsView: View {
                 seasonSection
             }
             .navigationTitle("Settings")
+            .onAppear(perform: syncColorsFromSeason)
+            .confirmationDialog("Team Logo", isPresented: $showPhotoOptions) {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button("Take Photo") { showCamera = true }
+                }
+                Button("Choose from Library") { showLibrary = true }
+                if season.logoData != nil {
+                    Button("Remove Logo", role: .destructive) { season.logoData = nil }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .sheet(isPresented: $showCamera) {
+                CameraPicker { data in season.logoData = data }
+                    .ignoresSafeArea()
+            }
+            .sheet(isPresented: $showLibrary) {
+                LibraryPicker { data in season.logoData = data }
+                    .ignoresSafeArea()
+            }
             .sheet(isPresented: $showSeasonManager) {
                 SeasonManagementView(season: season)
             }
@@ -31,13 +57,11 @@ struct SettingsView: View {
 
     private var teamSection: some View {
         Section("Team") {
-            // Locked crest preview
+            // Logo picker (tap → camera / library / remove)
             HStack {
                 Spacer()
-                Image("Crest")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 110, height: 120)
+                Button { showPhotoOptions = true } label: { logoPreview }
+                    .buttonStyle(.plain)
                 Spacer()
             }
             .listRowBackground(Color.clear)
@@ -63,7 +87,63 @@ struct SettingsView: View {
                 ))
                 .font(.body.weight(.medium))
             }
+
+            // Primary color picker
+            ColorPicker("Primary Color", selection: Binding(
+                get: { primaryColor },
+                set: { newValue in
+                    primaryColor = newValue
+                    season.primaryColorHex = newValue.toHex()
+                }
+            ))
+
+            // Secondary color picker
+            ColorPicker("Secondary Color", selection: Binding(
+                get: { secondaryColor },
+                set: { newValue in
+                    secondaryColor = newValue
+                    season.secondaryColorHex = newValue.toHex()
+                }
+            ))
+
+            // Reset to defaults
+            Button {
+                season.primaryColorHex = "#0A84FF"
+                season.secondaryColorHex = "#FF9500"
+                syncColorsFromSeason()
+            } label: {
+                Label("Reset Colors to Defaults", systemImage: "arrow.counterclockwise")
+            }
         }
+    }
+
+    @ViewBuilder
+    private var logoPreview: some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
+        if let data = season.logoData, let uiImage = UIImage(data: data) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 110, height: 120)
+                .background(season.secondaryColor.opacity(0.08))
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 3))
+        } else {
+            shape
+                .fill(season.secondaryColor.opacity(0.15))
+                .frame(width: 110, height: 120)
+                .overlay {
+                    Image(systemName: "camera.fill")
+                        .font(.title)
+                        .foregroundStyle(season.secondaryColor)
+                }
+                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 3))
+        }
+    }
+
+    private func syncColorsFromSeason() {
+        primaryColor = season.primaryColor
+        secondaryColor = season.secondaryColor
     }
 
     // MARK: - iCloud Section

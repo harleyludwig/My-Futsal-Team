@@ -21,7 +21,7 @@ struct FutsalManagerApp: App {
         do {
             let config = ModelConfiguration(
                 schema: schema,
-                cloudKitDatabase: .private("iCloud.com.futsalmanager.FutsalManager")
+                cloudKitDatabase: .private("iCloud.com.harleyludwig.FutsalManager")
             )
             container = try ModelContainer(for: schema, configurations: [config])
             isUsingCloudKit = true

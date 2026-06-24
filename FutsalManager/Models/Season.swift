@@ -12,10 +12,10 @@ final class Season {
     var isActive: Bool = true
     var selectedFormation: String = "2-2 Balanced"
 
-    // Team branding (legacy fields, no longer user-editable)
+    // Team branding (user-customizable)
     var logoData: Data? = nil
-    var primaryColorHex: String = "#1EAE48"    // Nile Garden green
-    var secondaryColorHex: String = "#000000"  // Black accent
+    var primaryColorHex: String = "#0A84FF"    // default iOS blue
+    var secondaryColorHex: String = "#FF9500"  // default iOS orange
 
     @Relationship(deleteRule: .cascade, inverse: \Player.season)
     var players: [Player]? = nil
@@ -38,14 +38,14 @@ final class Season {
 // MARK: - Theme & Record helpers
 
 extension Season {
-    /// Locked brand color — Nile Garden green. Ignores any legacy stored hex.
+    /// User-customizable primary color (set via Settings → ColorPicker).
     var primaryColor: Color {
-        Color(hex: "#1EAE48") ?? .green
+        Color(hex: primaryColorHex) ?? .blue
     }
 
-    /// Locked brand accent — black. Ignores any legacy stored hex.
+    /// User-customizable secondary/accent color.
     var secondaryColor: Color {
-        Color(hex: "#000000") ?? .black
+        Color(hex: secondaryColorHex) ?? .orange
     }
 
     private var completedGames: [Game] {

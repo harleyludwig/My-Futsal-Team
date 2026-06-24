@@ -104,7 +104,7 @@ final class SyncMonitor {
             return
         }
         do {
-            let status = try await CKContainer(identifier: "iCloud.com.futsalmanager.FutsalManager").accountStatus()
+            let status = try await CKContainer(identifier: "iCloud.com.harleyludwig.FutsalManager").accountStatus()
             switch status {
             case .available:                accountState = .available
             case .noAccount:                accountState = .notSignedIn
