@@ -126,10 +126,13 @@ extension Season {
     var losses: Int { completedGames.filter { $0.ourScore <  $0.opponentScore }.count }
     var draws: Int  { completedGames.filter { $0.ourScore == $0.opponentScore }.count }
 
-    /// Soonest upcoming scheduled game, or nil if none.
+    /// Soonest upcoming scheduled game (must be in the future), or nil if none.
+    /// Past-dated scheduled games (forgotten by the coach) are excluded so the
+    /// Home page's "Next Game" card doesn't surface stale entries indefinitely.
     var nextGame: Game? {
-        (games ?? [])
-            .filter { $0.status == "scheduled" }
+        let now = Date()
+        return (games ?? [])
+            .filter { $0.status == "scheduled" && $0.date >= now }
             .min(by: { $0.date < $1.date })
     }
 }

@@ -35,7 +35,8 @@ final class CourtViewModel {
             if ids.contains(playerID) {
                 ids.removeAll { $0 == playerID }
                 setQueueIDs(ids, in: slot)
-                break
+                // Continue — defense-in-depth in case a player somehow ended
+                // up queued in more than one slot (drop race, formation swap leftover).
             }
         }
     }

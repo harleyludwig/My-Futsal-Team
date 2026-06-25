@@ -7,6 +7,7 @@ struct EmojiPickerView: View {
     let season: Season
     @Binding var isPresented: Bool
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.modelContext) private var context
 
     private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
 
@@ -92,6 +93,7 @@ struct EmojiPickerView: View {
     private func pick(_ emoji: String) {
         season.emojiSymbol = emoji
         season.imageMode = "emoji"
+        try? context.save()
         isPresented = false
     }
 }

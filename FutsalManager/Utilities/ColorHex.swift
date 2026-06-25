@@ -32,15 +32,18 @@ extension Color {
     }
 
     /// Convert this Color to a "#RRGGBB" string. Falls back to black on failure.
+    /// Channels are clamped to [0,255] — modern iOS ColorPickers can return
+    /// wide-gamut (Display P3) values slightly outside [0,1], which without
+    /// clamping would produce 3-char hex segments and a malformed string.
     func toHex() -> String {
         #if canImport(UIKit)
         let ui = UIColor(self)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         guard ui.getRed(&r, green: &g, blue: &b, alpha: &a) else { return "#000000" }
-        return String(format: "#%02X%02X%02X",
-                      Int(round(r * 255)),
-                      Int(round(g * 255)),
-                      Int(round(b * 255)))
+        let ri = max(0, min(255, Int(round(r * 255))))
+        let gi = max(0, min(255, Int(round(g * 255))))
+        let bi = max(0, min(255, Int(round(b * 255))))
+        return String(format: "#%02X%02X%02X", ri, gi, bi)
         #else
         return "#000000"
         #endif

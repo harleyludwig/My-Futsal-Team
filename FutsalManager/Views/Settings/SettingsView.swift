@@ -26,9 +26,11 @@ struct SettingsView: View {
     @State private var showSameTeamConfirm = false
     @State private var newSeasonName = ""
 
-    // Color picker local state
-    @State private var primaryColor: Color = .blue
-    @State private var secondaryColor: Color = .orange
+    // Color picker local state. Initialized from the season directly in init
+    // so the first frame shows the actual stored colors, not the .blue/.orange
+    // defaults flashing before .onAppear hydrates them.
+    @State private var primaryColor: Color
+    @State private var secondaryColor: Color
 
     // Display section toggles
     @AppStorage(AppSettingKeys.showTopScorers) private var showTopScorers = true
@@ -41,6 +43,12 @@ struct SettingsView: View {
     @State private var formsExpanded = false
     @State private var seasonExpanded = false
     @State private var displayExpanded = false
+
+    init(season: Season) {
+        self.season = season
+        _primaryColor   = State(initialValue: season.primaryColor)
+        _secondaryColor = State(initialValue: season.secondaryColor)
+    }
 
     private var sortedTemplates: [FormTemplate] {
         (season.formTemplates ?? []).sorted { $0.sortOrder < $1.sortOrder }
@@ -69,6 +77,7 @@ struct SettingsView: View {
                         season.logoData = nil
                         season.emojiSymbol = ""
                         season.imageMode = "photo"
+                        try? context.save()
                     }
                 }
                 Button("Cancel", role: .cancel) {}
@@ -77,6 +86,7 @@ struct SettingsView: View {
                 CameraPicker { data in
                     season.logoData = data
                     season.imageMode = "photo"
+                    try? context.save()
                 }
                 .ignoresSafeArea()
             }
@@ -84,6 +94,7 @@ struct SettingsView: View {
                 LibraryPicker { data in
                     season.logoData = data
                     season.imageMode = "photo"
+                    try? context.save()
                 }
                 .ignoresSafeArea()
             }
@@ -158,12 +169,12 @@ struct SettingsView: View {
                 // Team name
                 labeledField(icon: "shield.fill", placeholder: "Team Name",
                              text: Binding(get: { season.teamName },
-                                           set: { season.teamName = $0 }))
+                                           set: { season.teamName = $0; try? context.save() }))
 
                 // Season name
                 labeledField(icon: "calendar", placeholder: "Season Name",
                              text: Binding(get: { season.name },
-                                           set: { season.name = $0 }))
+                                           set: { season.name = $0; try? context.save() }))
 
                 // Primary / Secondary colors
                 ColorPicker("Primary Color", selection: Binding(
@@ -171,6 +182,7 @@ struct SettingsView: View {
                     set: { newValue in
                         primaryColor = newValue
                         season.primaryColorHex = newValue.toHex()
+                        try? context.save()
                     }
                 ))
                 ColorPicker("Secondary Color", selection: Binding(
@@ -178,6 +190,7 @@ struct SettingsView: View {
                     set: { newValue in
                         secondaryColor = newValue
                         season.secondaryColorHex = newValue.toHex()
+                        try? context.save()
                     }
                 ))
 
@@ -185,6 +198,7 @@ struct SettingsView: View {
                     season.primaryColorHex = "#0A84FF"
                     season.secondaryColorHex = "#FF9500"
                     syncColorsFromSeason()
+                    try? context.save()
                 } label: {
                     Label("Reset Colors to Defaults", systemImage: "arrow.counterclockwise")
                 }

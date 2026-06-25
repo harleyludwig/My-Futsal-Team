@@ -12,15 +12,37 @@ struct OnboardingView: View {
 
     @Environment(\.modelContext) private var context
 
-    @State private var step: Int = 0
-    @State private var seasonName: String = ""
-    @State private var teamType: String = "Co-ed"
-    @State private var trackingMode: String = "Grade"
-    @State private var teamName: String = ""
-    @State private var primaryColor: Color = Color(hex: "#0A84FF") ?? .blue
-    @State private var secondaryColor: Color = Color(hex: "#FF9500") ?? .orange
+    @State private var step: Int
+    @State private var seasonName: String
+    @State private var teamType: String
+    @State private var trackingMode: String
+    @State private var teamName: String
+    @State private var primaryColor: Color
+    @State private var secondaryColor: Color
 
     @Environment(\.colorScheme) private var colorScheme
+
+    /// Hydrate @State from the placeholder Season if present, so that
+    /// backgrounding the app mid-wizard and relaunching doesn't lose typed
+    /// input. The placeholder is created by `RosterViewModel.startNewTeam()`
+    /// or persists across launches when onboarding hasn't completed yet.
+    init(existingSeason: Season?) {
+        self.existingSeason = existingSeason
+        let defaultPrimary   = Color(hex: "#0A84FF") ?? .blue
+        let defaultSecondary = Color(hex: "#FF9500") ?? .orange
+        _step          = State(initialValue: 0)
+        _seasonName    = State(initialValue: existingSeason?.name ?? "")
+        _teamName      = State(initialValue: existingSeason?.teamName ?? "")
+        _teamType      = State(initialValue: existingSeason?.teamType.isEmpty == false
+                                            ? existingSeason!.teamType : "Co-ed")
+        _trackingMode  = State(initialValue: existingSeason?.trackingMode.isEmpty == false
+                                            ? existingSeason!.trackingMode : "Grade")
+        // Colors: use the season's stored hex if set, otherwise the defaults.
+        _primaryColor = State(initialValue:
+            existingSeason.flatMap { Color(hex: $0.primaryColorHex) } ?? defaultPrimary)
+        _secondaryColor = State(initialValue:
+            existingSeason.flatMap { Color(hex: $0.secondaryColorHex) } ?? defaultSecondary)
+    }
 
     /// Adjusted variant of the user's primary pick for UI chrome that needs
     /// to remain visible against the current background. The literal user

@@ -6,14 +6,16 @@ import SwiftData
 @Model
 final class GoalieAppearance {
     var id: UUID = UUID()
-    var goalieName: String = ""    // denormalized so stats survive player deletion
+    var goalieName: String = ""    // display name (preserved across rename/delete)
+    var goalieID: UUID? = nil      // stable player ID used for stat attribution
     var saves: Int = 0
 
     @Relationship var game: Game? = nil
 
-    init(goalieName: String, saves: Int) {
+    init(goalieName: String, saves: Int, goalieID: UUID? = nil) {
         self.id = UUID()
         self.goalieName = goalieName
+        self.goalieID = goalieID
         self.saves = saves
     }
 }

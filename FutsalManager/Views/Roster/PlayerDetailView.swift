@@ -209,7 +209,13 @@ struct PlayerDetailView: View {
     private func populate() {
         if let player = editingPlayer {
             name = player.name
-            trackingValue = player.trackingValue
+            // Clamp trackingValue to the current season's bounds — a player
+            // edited after the coach switched tracking mode (e.g. Grade → Age)
+            // may have a stored value outside the new range, which would
+            // render the Picker blank. Snap to the season's default in that case.
+            trackingValue = season.trackingBounds.contains(player.trackingValue)
+                ? player.trackingValue
+                : season.defaultTrackingValue
             gender = player.gender
             photoData = player.photoData
             jerseyNumber = player.jerseyNumber

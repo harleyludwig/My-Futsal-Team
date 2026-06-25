@@ -2,13 +2,13 @@ import SwiftUI
 
 private struct GoalRow: Identifiable {
     let id = UUID()
-    var scorerName: String? = nil
-    var assistName: String? = nil
+    var scorerID: UUID? = nil
+    var assistID: UUID? = nil
 }
 
 private struct GoalieRow: Identifiable {
     let id = UUID()
-    var name: String = ""
+    var playerID: UUID? = nil
     var saves: Int = 0
 }
 
@@ -25,12 +25,16 @@ struct GameEntryView: View {
     @State private var opponentScore: Int = 0
     @State private var goals: [GoalRow] = []
     @State private var goalies: [GoalieRow] = []
+    @State private var showValidationAlert = false
+    @State private var validationMessage = ""
 
-    private var rosterNames: [String] {
+    /// Active roster, sorted, ready for the pickers. We keep Players (not just
+    /// names) so we can store stable UUIDs on the resulting GoalEvents /
+    /// GoalieAppearances and survive future renames.
+    private var rosterPlayers: [Player] {
         (season.players ?? [])
             .filter { !$0.isArchived }
-            .map(\.name)
-            .sorted()
+            .sorted { $0.name < $1.name }
     }
 
     var body: some View {
@@ -52,6 +56,11 @@ struct GameEntryView: View {
                 }
             }
             .onAppear(perform: prefill)
+            .alert("Check your entries", isPresented: $showValidationAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(validationMessage)
+            }
         }
     }
 
@@ -108,22 +117,16 @@ struct GameEntryView: View {
             } else {
                 ForEach($goals) { $goal in
                     VStack(spacing: 6) {
-                        Picker("Scorer", selection: Binding(
-                            get: { goal.scorerName ?? "" },
-                            set: { goal.scorerName = $0.isEmpty ? nil : $0 }
-                        )) {
-                            Text("No scorer").tag("")
-                            ForEach(rosterNames, id: \.self) { name in
-                                Text(name).tag(name)
+                        Picker("Scorer", selection: $goal.scorerID) {
+                            Text("No scorer").tag(UUID?.none)
+                            ForEach(rosterPlayers) { p in
+                                Text(p.name).tag(Optional(p.id))
                             }
                         }
-                        Picker("Assist", selection: Binding(
-                            get: { goal.assistName ?? "" },
-                            set: { goal.assistName = $0.isEmpty ? nil : $0 }
-                        )) {
-                            Text("No assist").tag("")
-                            ForEach(rosterNames, id: \.self) { name in
-                                Text(name).tag(name)
+                        Picker("Assist", selection: $goal.assistID) {
+                            Text("No assist").tag(UUID?.none)
+                            ForEach(rosterPlayers) { p in
+                                Text(p.name).tag(Optional(p.id))
                             }
                         }
                     }
@@ -144,7 +147,7 @@ struct GameEntryView: View {
             }
         } footer: {
             if goals.count != ourScore && ourScore > 0 {
-                Text("Tip: Log \(ourScore) goals to match the final score and update player stats.")
+                Text("Tip: Log \(ourScore) goals to match the final score. Saving will auto-bump the score if you log more.")
                     .font(.caption)
             }
         }
@@ -160,10 +163,10 @@ struct GameEntryView: View {
             } else {
                 ForEach($goalies) { $row in
                     VStack(spacing: 6) {
-                        Picker("Goalie", selection: $row.name) {
-                            Text("Pick goalie").tag("")
-                            ForEach(rosterNames, id: \.self) { name in
-                                Text(name).tag(name)
+                        Picker("Goalie", selection: $row.playerID) {
+                            Text("Pick goalie").tag(UUID?.none)
+                            ForEach(rosterPlayers) { p in
+                                Text(p.name).tag(Optional(p.id))
                             }
                         }
                         Stepper(value: $row.saves, in: 0...50) {
@@ -200,20 +203,46 @@ struct GameEntryView: View {
     // MARK: - Actions
 
     private func prefill() {
-        // Pre-fill with whatever was on the game already (in case the user re-opens
-        // an entry mid-flight). No-op for a fresh scheduled game.
         ourScore = game.ourScore
         opponentScore = game.opponentScore
     }
 
     private func save() {
-        let goalEntries: [(scorer: String?, assist: String?)] = goals.map {
-            ($0.scorerName, $0.assistName)
+        // #2 Guard: if the game record was deleted out from under us (e.g.
+        // via swipe-delete on the schedule list while this sheet was open),
+        // bail out rather than mutating a tombstoned model.
+        guard !game.isDeleted else { dismiss(); return }
+
+        // #7 Validate goalie rows — a row with saves > 0 but no name is
+        // silent data loss. Surface it to the coach.
+        let incompleteGoalies = goalies.filter { $0.playerID == nil && $0.saves > 0 }
+        if !incompleteGoalies.isEmpty {
+            validationMessage = "\(incompleteGoalies.count) goalie row(s) have saves logged but no goalie picked. Pick a goalie or delete the row."
+            showValidationAlert = true
+            return
         }
-        let goalieEntries = goalies.map { (name: $0.name, saves: $0.saves) }
+
+        // Resolve UUID selections to Player objects.
+        let playerByID: [UUID: Player] = Dictionary(
+            uniqueKeysWithValues: rosterPlayers.map { ($0.id, $0) }
+        )
+
+        let goalEntries: [(scorer: Player?, assist: Player?)] = goals.map { row in
+            (row.scorerID.flatMap { playerByID[$0] },
+             row.assistID.flatMap { playerByID[$0] })
+        }
+        let goalieEntries: [(player: Player, saves: Int)] = goalies.compactMap { row in
+            guard let pid = row.playerID, let p = playerByID[pid] else { return nil }
+            return (p, row.saves)
+        }
+
+        // #14 Reconcile score with logged goal count. If the coach logs more
+        // goals than the score they entered, the goals are the source of truth.
+        let resolvedScore = max(ourScore, goalEntries.count)
+
         viewModel.finalizeGame(
             game,
-            ourScore: ourScore,
+            ourScore: resolvedScore,
             opponentScore: opponentScore,
             goals: goalEntries,
             goalies: goalieEntries,
