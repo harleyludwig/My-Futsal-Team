@@ -30,7 +30,6 @@
 		B0006002 /* PlayerDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0006002 /* PlayerDetailView.swift */; };
 		B0006003 /* PlayerRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0006003 /* PlayerRowView.swift */; };
 		B0006004 /* RosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0006004 /* RosterView.swift */; };
-		B0006005 /* SeasonManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0006005 /* SeasonManagementView.swift */; };
 		B0007001 /* AddGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0007001 /* AddGameView.swift */; };
 		B0007002 /* GameDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0007002 /* GameDetailView.swift */; };
 		B0007003 /* GameEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0007003 /* GameEntryView.swift */; };
@@ -40,9 +39,14 @@
 		B0009002 /* PlayerPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0009002 /* PlayerPhotoView.swift */; };
 		B000A001 /* DraggablePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000A001 /* DraggablePlayer.swift */; };
 		B000B001 /* CameraPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B001 /* CameraPicker.swift */; };
-		B000B002 /* CloudKitStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B002 /* CloudKitStatus.swift */; };
 		B000B003 /* ColorHex.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B003 /* ColorHex.swift */; };
 		B000B004 /* LibraryPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B004 /* LibraryPicker.swift */; };
+		B000B005 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B005 /* AppSettings.swift */; };
+		B000D001 /* FormTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000D001 /* FormTemplate.swift */; };
+		B000D002 /* FormCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000D002 /* FormCompletion.swift */; };
+		B000E001 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000E001 /* OnboardingView.swift */; };
+		B000E002 /* CourtTutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000E002 /* CourtTutorialView.swift */; };
+		B000E003 /* EmojiPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000E003 /* EmojiPickerView.swift */; };
 		B000C001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F000C001 /* Assets.xcassets */; };
 		B000C002 /* Preview Content in Resources */ = {isa = PBXBuildFile; fileRef = F000C002 /* Preview Content */; };
 /* End PBXBuildFile section */
@@ -71,7 +75,6 @@
 		F0006002 /* PlayerDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerDetailView.swift; sourceTree = "<group>"; };
 		F0006003 /* PlayerRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerRowView.swift; sourceTree = "<group>"; };
 		F0006004 /* RosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosterView.swift; sourceTree = "<group>"; };
-		F0006005 /* SeasonManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonManagementView.swift; sourceTree = "<group>"; };
 		F0007001 /* AddGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddGameView.swift; sourceTree = "<group>"; };
 		F0007002 /* GameDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDetailView.swift; sourceTree = "<group>"; };
 		F0007003 /* GameEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEntryView.swift; sourceTree = "<group>"; };
@@ -81,9 +84,14 @@
 		F0009002 /* PlayerPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerPhotoView.swift; sourceTree = "<group>"; };
 		F000A001 /* DraggablePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DraggablePlayer.swift; sourceTree = "<group>"; };
 		F000B001 /* CameraPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicker.swift; sourceTree = "<group>"; };
-		F000B002 /* CloudKitStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitStatus.swift; sourceTree = "<group>"; };
 		F000B003 /* ColorHex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHex.swift; sourceTree = "<group>"; };
 		F000B004 /* LibraryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPicker.swift; sourceTree = "<group>"; };
+		F000B005 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		F000D001 /* FormTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormTemplate.swift; sourceTree = "<group>"; };
+		F000D002 /* FormCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormCompletion.swift; sourceTree = "<group>"; };
+		F000E001 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		F000E002 /* CourtTutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourtTutorialView.swift; sourceTree = "<group>"; };
+		F000E003 /* EmojiPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPickerView.swift; sourceTree = "<group>"; };
 		F000C001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F000C002 /* Preview Content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Preview Content"; path = "FutsalManager/Preview Content"; sourceTree = SOURCE_ROOT; };
 		F000C003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -98,6 +106,7 @@
 				F0004001 /* BenchView.swift */,
 				F0004002 /* CourtFieldView.swift */,
 				F0004003 /* CourtView.swift */,
+				F000E002 /* CourtTutorialView.swift */,
 				F0004004 /* FormationPickerView.swift */,
 				F0004005 /* PlayerTokenView.swift */,
 				F0004006 /* PositionSlotView.swift */,
@@ -120,7 +129,6 @@
 				F0006002 /* PlayerDetailView.swift */,
 				F0006003 /* PlayerRowView.swift */,
 				F0006004 /* RosterView.swift */,
-				F0006005 /* SeasonManagementView.swift */,
 			);
 			path = Roster;
 			sourceTree = "<group>";
@@ -139,9 +147,18 @@
 		G0000005 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				F000E003 /* EmojiPickerView.swift */,
 				F0008001 /* SettingsView.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		G0000007 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				F000E001 /* OnboardingView.swift */,
+			);
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
 		G0000006 /* Shared */ = {
@@ -158,6 +175,7 @@
 			children = (
 				G0000001 /* Court */,
 				G0000002 /* Home */,
+				G0000007 /* Onboarding */,
 				G0000003 /* Roster */,
 				G0000004 /* Schedule */,
 				G0000005 /* Settings */,
@@ -169,7 +187,9 @@
 		G0000011 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				F000D002 /* FormCompletion.swift */,
 				F0002001 /* Formation.swift */,
+				F000D001 /* FormTemplate.swift */,
 				F0002002 /* Game.swift */,
 				F0002003 /* GoalEvent.swift */,
 				F0002004 /* GoalieAppearance.swift */,
@@ -201,8 +221,8 @@
 		G0000014 /* Utilities */ = {
 			isa = PBXGroup;
 			children = (
+				F000B005 /* AppSettings.swift */,
 				F000B001 /* CameraPicker.swift */,
-				F000B002 /* CloudKitStatus.swift */,
 				F000B003 /* ColorHex.swift */,
 				F000B004 /* LibraryPicker.swift */,
 			);
@@ -317,19 +337,23 @@
 			buildActionMask = 2147483647;
 			files = (
 				B0007001 /* AddGameView.swift in Sources */,
+				B000B005 /* AppSettings.swift in Sources */,
 				B0006001 /* ArchivedPlayersView.swift in Sources */,
 				B0004001 /* BenchView.swift in Sources */,
 				B000B001 /* CameraPicker.swift in Sources */,
-				B000B002 /* CloudKitStatus.swift in Sources */,
 				B000B003 /* ColorHex.swift in Sources */,
 				B0001001 /* ContentView.swift in Sources */,
 				B0004002 /* CourtFieldView.swift in Sources */,
+				B000E002 /* CourtTutorialView.swift in Sources */,
 				B0004003 /* CourtView.swift in Sources */,
 				B0003001 /* CourtViewModel.swift in Sources */,
 				B000A001 /* DraggablePlayer.swift in Sources */,
 				B0009001 /* EmptyStateView.swift in Sources */,
+				B000E003 /* EmojiPickerView.swift in Sources */,
+				B000D002 /* FormCompletion.swift in Sources */,
 				B0002001 /* Formation.swift in Sources */,
 				B0004004 /* FormationPickerView.swift in Sources */,
+				B000D001 /* FormTemplate.swift in Sources */,
 				B0001002 /* FutsalManagerApp.swift in Sources */,
 				B0002002 /* Game.swift in Sources */,
 				B0007002 /* GameDetailView.swift in Sources */,
@@ -339,6 +363,7 @@
 				B0005001 /* HomeView.swift in Sources */,
 				B000B004 /* LibraryPicker.swift in Sources */,
 				B0002005 /* LineupSlot.swift in Sources */,
+				B000E001 /* OnboardingView.swift in Sources */,
 				B0002006 /* Player.swift in Sources */,
 				B0006002 /* PlayerDetailView.swift in Sources */,
 				B0009002 /* PlayerPhotoView.swift in Sources */,
@@ -350,7 +375,6 @@
 				B0007004 /* ScheduleView.swift in Sources */,
 				B0003003 /* ScheduleViewModel.swift in Sources */,
 				B0002007 /* Season.swift in Sources */,
-				B0006005 /* SeasonManagementView.swift in Sources */,
 				B0008001 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

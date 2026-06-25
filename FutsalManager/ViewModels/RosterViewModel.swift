@@ -10,31 +10,41 @@ final class RosterViewModel {
         self.context = context
     }
 
+    /// Insert a new player into the active season. Also creates a
+    /// FormCompletion record for each existing FormTemplate so the player's
+    /// form status is immediately editable from the player detail screen.
     func addPlayer(
-        name: String, grade: String, gender: String = "Boy", photoData: Data?,
-        jerseyNumber: String = "", parentPhone: String = "",
-        waiverSigned: Bool = false, gradeCheckStatus: String = "Pending",
+        name: String,
+        trackingValue: Int,
+        gender: String,
+        photoData: Data?,
+        jerseyNumber: String = "",
+        parentPhone: String = "",
         to season: Season
     ) {
-        let player = Player(name: name, grade: grade, gender: gender, photoData: photoData)
+        let player = Player(
+            name: name,
+            trackingValue: trackingValue,
+            gender: gender,
+            photoData: photoData
+        )
         player.jerseyNumber = jerseyNumber
         player.parentPhone = parentPhone
-        player.waiverSigned = waiverSigned
-        player.gradeCheckStatus = gradeCheckStatus
         player.season = season
         if season.players == nil { season.players = [] }
         season.players?.append(player)
         context.insert(player)
-    }
 
-    func updatePlayer(_ player: Player, name: String, grade: String, photoData: Data?) {
-        player.name = name
-        player.grade = grade
-        player.photoData = photoData
+        // Eagerly create FormCompletion records for every existing FormTemplate.
+        for template in (season.formTemplates ?? []) {
+            let completion = FormCompletion(isSigned: false)
+            completion.template = template
+            completion.player = player
+            context.insert(completion)
+        }
     }
 
     func removePlayer(_ player: Player, from season: Season) {
-        // Remove from any queue they're in
         (season.lineupSlots ?? []).forEach { slot in
             let ids = slot.playerQueue.split(separator: ",").map(String.init)
             if ids.contains(player.id.uuidString) {
@@ -54,49 +64,67 @@ final class RosterViewModel {
     }
 
     func addArchivedPlayer(_ player: Player, to season: Season) {
-        // Clear any stale dangling reference in prior seasons' players arrays.
-        // Without this the player can end up listed in two seasons' players[] at once,
-        // which combined with @Query's reactive filtering caused the UI to hang.
+        // Explicitly clear stale references in prior seasons' players[] arrays —
+        // setting only one side of the inverse relationship avoided a SwiftData
+        // deadlock that hung the UI when @Query observers re-fired mid-transaction.
         let descriptor = FetchDescriptor<Season>()
         let allSeasons = (try? context.fetch(descriptor)) ?? []
         for s in allSeasons {
             s.players?.removeAll { $0.id == player.id }
         }
-        // Set ONE side of the relationship — SwiftData updates the inverse.
-        // Modifying both sides triggered duplicate inverse updates and could deadlock.
         player.isArchived = false
         player.season = season
         try? context.save()
     }
 
-    func endSeason(_ season: Season, newSeasonName: String) {
-        // Reset player stats and archive all current players
+    /// Roll over to a new season, keeping the same team. Players are archived,
+    /// stats reset, and trackingValue advances according to the current season's mode.
+    /// Players who exceed the upper bound are deleted.
+    func endSeasonSameTeam(_ season: Season, newSeasonName: String) {
+        let mode = season.trackingMode
+        let upperBound = season.trackingBounds.upperBound
+
         (season.players ?? []).forEach {
             $0.totalGoals = 0
+            $0.totalAssists = 0
             $0.totalSaves = 0
             $0.isArchived = true
+            // Reset form completions — a new season is a new set of paperwork
+            for c in ($0.formCompletions ?? []) {
+                c.isSigned = false
+                c.signedAt = nil
+            }
         }
         (season.lineupSlots ?? []).forEach { $0.playerQueue = "" }
         season.endDate = Date()
         season.isActive = false
 
-        // Advance grades for all archived players; remove anyone past Grade 8
-        let descriptor = FetchDescriptor<Player>(
-            predicate: #Predicate { $0.isArchived == true }
-        )
+        // Advance archived players' trackingValue (BirthYear doesn't change).
+        let descriptor = FetchDescriptor<Player>(predicate: #Predicate { $0.isArchived == true })
         let allArchived = (try? context.fetch(descriptor)) ?? []
         for player in allArchived {
-            if let gradeNum = gradeNumber(from: player.grade) {
-                if gradeNum >= 8 {
-                    context.delete(player)
-                } else {
-                    player.grade = "Grade \(gradeNum + 1)"
-                }
+            if mode == "BirthYear" {
+                continue   // birth year is permanent
+            }
+            let newValue = player.trackingValue + 1
+            if newValue > upperBound {
+                context.delete(player)
+            } else {
+                player.trackingValue = newValue
             }
         }
 
-        // Start new season with default formation
+        // Create new season carrying forward team identity, colors, and form templates.
         let newSeason = Season(name: newSeasonName)
+        newSeason.teamName = season.teamName
+        newSeason.teamType = season.teamType
+        newSeason.trackingMode = season.trackingMode
+        newSeason.primaryColorHex = season.primaryColorHex
+        newSeason.secondaryColorHex = season.secondaryColorHex
+        newSeason.logoData = season.logoData
+        newSeason.imageMode = season.imageMode
+        newSeason.emojiSymbol = season.emojiSymbol
+        newSeason.onboardingComplete = true
         context.insert(newSeason)
 
         newSeason.lineupSlots = []
@@ -106,14 +134,37 @@ final class RosterViewModel {
             newSeason.lineupSlots?.append(slot)
         }
 
-        // Force-flush so the new season's name persists immediately and
-        // CloudKit sees a single coherent transaction.
+        // Copy form templates (so paperwork carries season-to-season).
+        newSeason.formTemplates = []
+        for old in (season.formTemplates ?? []) {
+            let copy = FormTemplate(name: old.name, sortOrder: old.sortOrder)
+            copy.season = newSeason
+            newSeason.formTemplates?.append(copy)
+            context.insert(copy)
+        }
+
         try? context.save()
     }
 
-    private func gradeNumber(from grade: String) -> Int? {
-        let parts = grade.split(separator: " ")
-        guard parts.count == 2, parts[0] == "Grade" else { return nil }
-        return Int(parts[1])
+    /// Wipe everything and create a fresh, not-yet-onboarded Season so
+    /// ContentView routes the user back into OnboardingView.
+    func startNewTeam() {
+        // Delete every season — cascading rules clean up the rest.
+        let descriptor = FetchDescriptor<Season>()
+        let allSeasons = (try? context.fetch(descriptor)) ?? []
+        for s in allSeasons {
+            context.delete(s)
+        }
+        // Also delete any orphan archived players from previous seasons.
+        let playerDescriptor = FetchDescriptor<Player>()
+        let allPlayers = (try? context.fetch(playerDescriptor)) ?? []
+        for p in allPlayers {
+            context.delete(p)
+        }
+        // Create an empty placeholder Season that OnboardingView will fill in.
+        let placeholder = Season(name: "")
+        placeholder.onboardingComplete = false
+        context.insert(placeholder)
+        try? context.save()
     }
 }

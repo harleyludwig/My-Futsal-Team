@@ -1,118 +1,192 @@
 import SwiftUI
+import SwiftData
 
 struct SettingsView: View {
     let season: Season
-    let monitor: SyncMonitor
 
+    @Environment(\.modelContext) private var context
+
+    // Photo / emoji picker UI state
     @State private var showPhotoOptions = false
     @State private var showCamera = false
     @State private var showLibrary = false
-    @State private var showSeasonManager = false
+    @State private var showEmojiPicker = false
 
-    // Local @State mirrors for ColorPicker bindings
+    // Form Tracking UI state
+    @State private var showAddForm = false
+    @State private var newFormName = ""
+    @State private var deletingTemplate: FormTemplate?
+
+    // Season Management UI state
+    @State private var showNewSeasonChoice = false
+    @State private var showSameTeamConfirm = false
+    @State private var newSeasonName = ""
+
+    // Color picker local state
     @State private var primaryColor: Color = .blue
     @State private var secondaryColor: Color = .orange
 
-    private static let timeFmt: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .short
-        f.timeStyle = .medium
-        return f
-    }()
+    // Display section toggles
+    @AppStorage(AppSettingKeys.showTopScorers) private var showTopScorers = true
+    @AppStorage(AppSettingKeys.showTopAssists) private var showTopAssists = true
+    @AppStorage(AppSettingKeys.showTopGoalies) private var showTopGoalies = true
+    @AppStorage(AppSettingKeys.colorSchemeMode) private var colorSchemeMode = "system"
+
+    // Disclosure-section expanded states
+    @State private var teamExpanded = true
+    @State private var formsExpanded = false
+    @State private var seasonExpanded = false
+    @State private var displayExpanded = false
+
+    private var sortedTemplates: [FormTemplate] {
+        (season.formTemplates ?? []).sorted { $0.sortOrder < $1.sortOrder }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 teamSection
-                iCloudSection
-                seasonSection
+                formTrackingSection
+                seasonManagementSection
+                displaySection
             }
             .navigationTitle("Settings")
             .onAppear(perform: syncColorsFromSeason)
             .confirmationDialog("Team Logo", isPresented: $showPhotoOptions) {
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    Button("Take Photo") { showCamera = true }
+                    Button("Take Photo") {
+                        showCamera = true
+                    }
                 }
                 Button("Choose from Library") { showLibrary = true }
-                if season.logoData != nil {
-                    Button("Remove Logo", role: .destructive) { season.logoData = nil }
+                Button("Use an Emoji Instead") { showEmojiPicker = true }
+                if season.logoData != nil || !season.emojiSymbol.isEmpty {
+                    Button("Remove Image", role: .destructive) {
+                        season.logoData = nil
+                        season.emojiSymbol = ""
+                        season.imageMode = "photo"
+                    }
                 }
                 Button("Cancel", role: .cancel) {}
             }
             .sheet(isPresented: $showCamera) {
-                CameraPicker { data in season.logoData = data }
-                    .ignoresSafeArea()
+                CameraPicker { data in
+                    season.logoData = data
+                    season.imageMode = "photo"
+                }
+                .ignoresSafeArea()
             }
             .sheet(isPresented: $showLibrary) {
-                LibraryPicker { data in season.logoData = data }
-                    .ignoresSafeArea()
+                LibraryPicker { data in
+                    season.logoData = data
+                    season.imageMode = "photo"
+                }
+                .ignoresSafeArea()
             }
-            .sheet(isPresented: $showSeasonManager) {
-                SeasonManagementView(season: season)
+            .sheet(isPresented: $showEmojiPicker) {
+                EmojiPickerView(season: season, isPresented: $showEmojiPicker)
+            }
+            .alert("Add Form", isPresented: $showAddForm) {
+                TextField("Form name", text: $newFormName)
+                Button("Cancel", role: .cancel) {
+                    newFormName = ""
+                }
+                Button("Add") {
+                    addFormTemplate(name: newFormName)
+                    newFormName = ""
+                }
+            } message: {
+                Text("Add a form (e.g. \"Parent Waiver\") to track for every player.")
+            }
+            .alert(item: $deletingTemplate) { template in
+                Alert(
+                    title: Text("Delete \"\(template.name)\"?"),
+                    message: Text("All completion records for this form will be lost."),
+                    primaryButton: .destructive(Text("Delete")) {
+                        deleteFormTemplate(template)
+                    },
+                    secondaryButton: .cancel()
+                )
+            }
+            .confirmationDialog("Start a New Season",
+                                isPresented: $showNewSeasonChoice,
+                                titleVisibility: .visible) {
+                Button("Same Team") { showSameTeamConfirm = true }
+                Button("New Team", role: .destructive) { startNewTeamFlow() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("""
+                Same Team — players roll over (advance grade/age) and your colors, forms, and structure stay.
+
+                New Team — everything is wiped and you go through onboarding again.
+                """)
+            }
+            .alert("New Season Name", isPresented: $showSameTeamConfirm) {
+                TextField("e.g. Spring 2027", text: $newSeasonName)
+                Button("Cancel", role: .cancel) { newSeasonName = "" }
+                Button("Start Season") {
+                    if !newSeasonName.trimmingCharacters(in: .whitespaces).isEmpty {
+                        RosterViewModel(context: context)
+                            .endSeasonSameTeam(season, newSeasonName: newSeasonName)
+                        newSeasonName = ""
+                    }
+                }
+            } message: {
+                Text("Players advance and roll over. Forms and colors carry forward.")
             }
         }
     }
 
-    // MARK: - Team Section
+    // MARK: - Team Information section
 
     private var teamSection: some View {
-        Section("Team") {
-            // Logo picker (tap → camera / library / remove)
-            HStack {
-                Spacer()
-                Button { showPhotoOptions = true } label: { logoPreview }
-                    .buttonStyle(.plain)
-                Spacer()
-            }
-            .listRowBackground(Color.clear)
-
-            // Team name
-            HStack(spacing: 10) {
-                Image(systemName: "shield.fill")
-                    .foregroundStyle(season.primaryColor)
-                TextField("Team Name", text: Binding(
-                    get: { season.teamName },
-                    set: { season.teamName = $0 }
-                ))
-                .font(.body.weight(.medium))
-            }
-
-            // Season name (inline rename)
-            HStack(spacing: 10) {
-                Image(systemName: "calendar")
-                    .foregroundStyle(season.primaryColor)
-                TextField("Season Name", text: Binding(
-                    get: { season.name },
-                    set: { season.name = $0 }
-                ))
-                .font(.body.weight(.medium))
-            }
-
-            // Primary color picker
-            ColorPicker("Primary Color", selection: Binding(
-                get: { primaryColor },
-                set: { newValue in
-                    primaryColor = newValue
-                    season.primaryColorHex = newValue.toHex()
+        Section {
+            DisclosureGroup(isExpanded: $teamExpanded) {
+                // Team image
+                HStack {
+                    Spacer()
+                    Button { showPhotoOptions = true } label: { logoPreview }
+                        .buttonStyle(.plain)
+                    Spacer()
                 }
-            ))
+                .listRowBackground(Color.clear)
 
-            // Secondary color picker
-            ColorPicker("Secondary Color", selection: Binding(
-                get: { secondaryColor },
-                set: { newValue in
-                    secondaryColor = newValue
-                    season.secondaryColorHex = newValue.toHex()
+                // Team name
+                labeledField(icon: "shield.fill", placeholder: "Team Name",
+                             text: Binding(get: { season.teamName },
+                                           set: { season.teamName = $0 }))
+
+                // Season name
+                labeledField(icon: "calendar", placeholder: "Season Name",
+                             text: Binding(get: { season.name },
+                                           set: { season.name = $0 }))
+
+                // Primary / Secondary colors
+                ColorPicker("Primary Color", selection: Binding(
+                    get: { primaryColor },
+                    set: { newValue in
+                        primaryColor = newValue
+                        season.primaryColorHex = newValue.toHex()
+                    }
+                ))
+                ColorPicker("Secondary Color", selection: Binding(
+                    get: { secondaryColor },
+                    set: { newValue in
+                        secondaryColor = newValue
+                        season.secondaryColorHex = newValue.toHex()
+                    }
+                ))
+
+                Button {
+                    season.primaryColorHex = "#0A84FF"
+                    season.secondaryColorHex = "#FF9500"
+                    syncColorsFromSeason()
+                } label: {
+                    Label("Reset Colors to Defaults", systemImage: "arrow.counterclockwise")
                 }
-            ))
-
-            // Reset to defaults
-            Button {
-                season.primaryColorHex = "#0A84FF"
-                season.secondaryColorHex = "#FF9500"
-                syncColorsFromSeason()
             } label: {
-                Label("Reset Colors to Defaults", systemImage: "arrow.counterclockwise")
+                sectionHeader(icon: "person.crop.square.filled.and.at.rectangle",
+                              title: "Team Information")
             }
         }
     }
@@ -120,7 +194,16 @@ struct SettingsView: View {
     @ViewBuilder
     private var logoPreview: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
-        if let data = season.logoData, let uiImage = UIImage(data: data) {
+        if season.imageMode == "emoji" && !season.emojiSymbol.isEmpty {
+            shape
+                .fill(season.secondaryColor.opacity(0.15))
+                .frame(width: 110, height: 120)
+                .overlay {
+                    Text(season.emojiSymbol)
+                        .font(.system(size: 70))
+                }
+                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 3))
+        } else if let data = season.logoData, let uiImage = UIImage(data: data) {
             Image(uiImage: uiImage)
                 .resizable()
                 .scaledToFit()
@@ -141,136 +224,139 @@ struct SettingsView: View {
         }
     }
 
+    private func labeledField(icon: String, placeholder: String, text: Binding<String>) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundStyle(season.primaryColor)
+            TextField(placeholder, text: text).font(.body.weight(.medium))
+        }
+    }
+
     private func syncColorsFromSeason() {
         primaryColor = season.primaryColor
         secondaryColor = season.secondaryColor
     }
 
-    // MARK: - iCloud Section
+    // MARK: - Form Tracking section
 
-    @ViewBuilder
-    private var iCloudSection: some View {
+    private var formTrackingSection: some View {
         Section {
-            HStack(spacing: 12) {
-                Image(systemName: monitor.isUsingCloudKit ? "checkmark.icloud.fill" : "icloud.slash.fill")
-                    .font(.title3)
-                    .foregroundStyle(monitor.isUsingCloudKit ? .green : .red)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(monitor.isUsingCloudKit ? "Using iCloud Storage" : "Using Local Storage Only")
-                        .font(.subheadline.weight(.semibold))
-                    Text(monitor.isUsingCloudKit
-                         ? "Data syncs between all signed-in devices."
-                         : "Data stored only on this device.")
+            DisclosureGroup(isExpanded: $formsExpanded) {
+                if sortedTemplates.isEmpty {
+                    Text("No forms yet. Add a form to start tracking it for every player.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                ForEach(sortedTemplates) { template in
+                    HStack {
+                        TextField("Form name", text: Binding(
+                            get: { template.name },
+                            set: { template.name = $0 }
+                        ))
+                        Spacer()
+                        Button(role: .destructive) {
+                            deletingTemplate = template
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.red)
+                    }
+                }
+                Button {
+                    newFormName = ""
+                    showAddForm = true
+                } label: {
+                    Label("Add Form", systemImage: "plus.circle.fill")
+                        .foregroundStyle(season.primaryColor)
+                }
+            } label: {
+                sectionHeader(icon: "doc.text.fill", title: "Form Tracking")
             }
-        } header: {
-            Text("iCloud Sync")
         }
+    }
 
-        if monitor.isUsingCloudKit {
-            Section("Sync Activity") {
-                HStack {
-                    if case .syncing = monitor.state {
-                        ProgressView().scaleEffect(0.8).padding(.trailing, 2)
-                    } else {
-                        Image(systemName: stateIcon).foregroundStyle(stateColor)
-                    }
-                    Text(stateLabel).foregroundStyle(stateColor)
-                }
+    private func addFormTemplate(name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let nextOrder = (sortedTemplates.last?.sortOrder ?? -1) + 1
+        let template = FormTemplate(name: trimmed, sortOrder: nextOrder)
+        template.season = season
+        if season.formTemplates == nil { season.formTemplates = [] }
+        season.formTemplates?.append(template)
+        context.insert(template)
 
-                HStack {
-                    Image(systemName: accountIcon).foregroundStyle(accountColor)
-                    Text(monitor.accountState.label).font(.caption)
-                }
+        // Eagerly create FormCompletion records for every active player.
+        for player in (season.players ?? []).filter({ !$0.isArchived }) {
+            let completion = FormCompletion(isSigned: false)
+            completion.template = template
+            completion.player = player
+            context.insert(completion)
+        }
+        try? context.save()
+    }
 
-                syncRow(icon: "arrow.up.icloud",   label: "Last upload",   date: monitor.lastExportAt, color: .blue)
-                syncRow(icon: "arrow.down.icloud", label: "Last download", date: monitor.lastImportAt, color: .green)
+    private func deleteFormTemplate(_ template: FormTemplate) {
+        season.formTemplates?.removeAll { $0.id == template.id }
+        context.delete(template)
+        try? context.save()
+    }
 
-                if let err = monitor.lastError {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
-                        Text(err).font(.caption).foregroundStyle(.red)
-                    }
-                }
+    // MARK: - Season Management section
+
+    private var seasonManagementSection: some View {
+        Section {
+            DisclosureGroup(isExpanded: $seasonExpanded) {
+                LabeledContent("Current Season", value: season.name.isEmpty ? "—" : season.name)
+                LabeledContent("Started", value: season.startDate.formatted(date: .abbreviated, time: .omitted))
+                LabeledContent("Players", value: "\((season.players ?? []).filter { !$0.isArchived }.count)")
 
                 Button {
-                    Task { await monitor.checkAccountStatus() }
+                    showNewSeasonChoice = true
                 } label: {
-                    Label("Refresh iCloud Status", systemImage: "arrow.clockwise")
+                    Label("Start New Season", systemImage: "calendar.badge.plus")
+                        .foregroundStyle(season.primaryColor)
                 }
-            }
-        }
-    }
-
-    private func syncRow(icon: String, label: String, date: Date?, color: Color) -> some View {
-        HStack {
-            Image(systemName: icon).foregroundStyle(color).frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(label).font(.caption).foregroundStyle(.secondary)
-                if let d = date {
-                    Text(Self.timeFmt.string(from: d)).font(.caption.weight(.semibold))
-                } else {
-                    Text("Not yet").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    // MARK: - Season Section
-
-    private var seasonSection: some View {
-        Section("Season") {
-            Button {
-                showSeasonManager = true
             } label: {
-                Label("Manage Season", systemImage: "calendar.badge.clock")
+                sectionHeader(icon: "calendar.badge.clock", title: "Season Management")
             }
         }
     }
 
-    // MARK: - Computed sync display helpers
+    private func startNewTeamFlow() {
+        // Wipe everything and create a placeholder season → ContentView routes
+        // to OnboardingView automatically.
+        RosterViewModel(context: context).startNewTeam()
+    }
 
-    private var accountIcon: String {
-        switch monitor.accountState {
-        case .available: return "checkmark.icloud.fill"
-        default:         return "xmark.icloud.fill"
+    // MARK: - Display section
+
+    private var displaySection: some View {
+        Section {
+            DisclosureGroup(isExpanded: $displayExpanded) {
+                Toggle("Show Top Goal Scorers", isOn: $showTopScorers)
+                Toggle("Show Top Assist Leaders", isOn: $showTopAssists)
+                Toggle("Show Top Goalies", isOn: $showTopGoalies)
+
+                Picker("Appearance", selection: $colorSchemeMode) {
+                    Text("System").tag("system")
+                    Text("Light").tag("light")
+                    Text("Dark").tag("dark")
+                }
+            } label: {
+                sectionHeader(icon: "paintbrush.fill", title: "Display")
+            }
         }
     }
 
-    private var accountColor: Color {
-        switch monitor.accountState {
-        case .available: return .green
-        default:         return .red
-        }
-    }
+    // MARK: - Reusable section header
 
-    private var stateIcon: String {
-        switch monitor.state {
-        case .idle:    return "icloud"
-        case .syncing: return "arrow.triangle.2.circlepath.icloud"
-        case .synced:  return "checkmark.icloud.fill"
-        case .error:   return "exclamationmark.icloud.fill"
-        }
-    }
-
-    private var stateColor: Color {
-        switch monitor.state {
-        case .idle:    return .secondary
-        case .syncing: return .blue
-        case .synced:  return .green
-        case .error:   return .red
-        }
-    }
-
-    private var stateLabel: String {
-        switch monitor.state {
-        case .idle:         return "Idle"
-        case .syncing:      return "Syncing…"
-        case .synced:       return "Synced"
-        case .error(let e): return "Error: \(e)"
+    private func sectionHeader(icon: String, title: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).foregroundStyle(season.primaryColor)
+            Text(title).font(.headline)
         }
     }
 }
+
+// FormTemplate needs Identifiable conformance for alert(item:) — SwiftData @Model already provides id.
+extension FormTemplate {}

@@ -17,6 +17,18 @@ final class Season {
     var primaryColorHex: String = "#0A84FF"    // default iOS blue
     var secondaryColorHex: String = "#FF9500"  // default iOS orange
 
+    // Onboarding output
+    /// "Boys" | "Girls" | "Co-ed"
+    var teamType: String = "Co-ed"
+    /// "Grade" | "Age" | "BirthYear"
+    var trackingMode: String = "Grade"
+    /// "photo" | "emoji" — controls how the team image renders
+    var imageMode: String = "photo"
+    /// Single emoji character when imageMode == "emoji"
+    var emojiSymbol: String = ""
+    /// False until OnboardingView's final step runs; gates the tab UI
+    var onboardingComplete: Bool = false
+
     @Relationship(deleteRule: .cascade, inverse: \Player.season)
     var players: [Player]? = nil
 
@@ -25,6 +37,9 @@ final class Season {
 
     @Relationship(deleteRule: .cascade, inverse: \Game.season)
     var games: [Game]? = nil
+
+    @Relationship(deleteRule: .cascade, inverse: \FormTemplate.season)
+    var formTemplates: [FormTemplate]? = nil
 
     init(name: String) {
         self.id = UUID()
@@ -48,6 +63,47 @@ extension Season {
         Color(hex: secondaryColorHex) ?? .orange
     }
 
+    /// Co-ed seasons display gender markings on the roster and color tokens
+    /// by gender. Boys-only or Girls-only seasons hide the gender UI entirely.
+    var isCoed: Bool { teamType == "Co-ed" }
+
+    /// Valid range for `Player.trackingValue` given this season's mode.
+    var trackingBounds: ClosedRange<Int> {
+        switch trackingMode {
+        case "Age":
+            return 4...18
+        case "BirthYear":
+            let currentYear = Calendar.current.component(.year, from: Date())
+            return (currentYear - 25)...(currentYear - 4)
+        default: // "Grade"
+            return 1...12
+        }
+    }
+
+    /// Display label for the tracking field in player UI.
+    var trackingLabel: String {
+        switch trackingMode {
+        case "Age":       return "Age"
+        case "BirthYear": return "Birth Year"
+        default:          return "Grade"
+        }
+    }
+
+    /// Format a tracking value for display ("Grade 5", "Age 10", "2014").
+    func formatTrackingValue(_ v: Int) -> String {
+        switch trackingMode {
+        case "Age":       return "Age \(v)"
+        case "BirthYear": return "\(v)"
+        default:          return "Grade \(v)"
+        }
+    }
+
+    /// Default tracking value used when creating a new player — center of the range.
+    var defaultTrackingValue: Int {
+        let b = trackingBounds
+        return (b.lowerBound + b.upperBound) / 2
+    }
+
     private var completedGames: [Game] {
         (games ?? []).filter { $0.status == "completed" }
     }
@@ -56,7 +112,10 @@ extension Season {
     var losses: Int { completedGames.filter { $0.ourScore <  $0.opponentScore }.count }
     var draws: Int  { completedGames.filter { $0.ourScore == $0.opponentScore }.count }
 
-    var goalsFor: Int     { completedGames.map(\.ourScore).reduce(0, +) }
-    var goalsAgainst: Int { completedGames.map(\.opponentScore).reduce(0, +) }
-    var goalDifferential: Int { goalsFor - goalsAgainst }
+    /// Soonest upcoming scheduled game, or nil if none.
+    var nextGame: Game? {
+        (games ?? [])
+            .filter { $0.status == "scheduled" }
+            .min(by: { $0.date < $1.date })
+    }
 }

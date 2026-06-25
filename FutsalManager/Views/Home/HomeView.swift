@@ -4,16 +4,22 @@ struct HomeView: View {
     let season: Season
     @Binding var selectedTab: Int
 
+    @AppStorage(AppSettingKeys.showTopScorers) private var showTopScorers = true
+    @AppStorage(AppSettingKeys.showTopAssists) private var showTopAssists = true
+    @AppStorage(AppSettingKeys.showTopGoalies) private var showTopGoalies = true
+
     private var activePlayers: [Player] {
         (season.players ?? []).filter { !$0.isArchived }
     }
 
-    /// Top 3 goal scorers (stat > 0, ties share rank).
     private var goalLeaders: [(player: Player, rank: Int)] {
         rankLeaders { $0.totalGoals }
     }
 
-    /// Top 3 goalies by total saves.
+    private var assistLeaders: [(player: Player, rank: Int)] {
+        rankLeaders { $0.totalAssists }
+    }
+
     private var goalieLeaders: [(player: Player, rank: Int)] {
         rankLeaders { $0.totalSaves }
     }
@@ -53,25 +59,39 @@ struct HomeView: View {
                     // ── Record card ──────────────────────────────────
                     recordCard
 
-                    // ── Goals For / Goals Against ────────────────────
-                    goalsCard
+                    // ── Next Game card ───────────────────────────────
+                    nextGameCard
 
-                    // ── Stat leaders ─────────────────────────────────
-                    leaderSection(
-                        title: "Top Goal Scorers",
-                        icon: "soccerball",
-                        leaders: goalLeaders,
-                        statValue: { $0.totalGoals },
-                        statLabel: "goals"
-                    )
+                    // ── Stat leaders (each optional via Settings) ────
+                    if showTopScorers {
+                        leaderSection(
+                            title: "Top Goal Scorers",
+                            icon: "soccerball",
+                            leaders: goalLeaders,
+                            statValue: { $0.totalGoals },
+                            statLabel: "goals"
+                        )
+                    }
 
-                    leaderSection(
-                        title: "Top Goalies",
-                        icon: "hand.raised.fill",
-                        leaders: goalieLeaders,
-                        statValue: { $0.totalSaves },
-                        statLabel: "saves"
-                    )
+                    if showTopAssists {
+                        leaderSection(
+                            title: "Top Assist Leaders",
+                            icon: "hand.thumbsup.fill",
+                            leaders: assistLeaders,
+                            statValue: { $0.totalAssists },
+                            statLabel: "assists"
+                        )
+                    }
+
+                    if showTopGoalies {
+                        leaderSection(
+                            title: "Top Goalies",
+                            icon: "hand.raised.fill",
+                            leaders: goalieLeaders,
+                            statValue: { $0.totalSaves },
+                            statLabel: "saves"
+                        )
+                    }
 
                     Spacer(minLength: 24)
                 }
@@ -83,12 +103,22 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Logo (user-uploaded crest, with generic fallback)
+    // MARK: - Logo — photo or emoji
 
     @ViewBuilder
     private var logoView: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
-        if let data = season.logoData, let uiImage = UIImage(data: data) {
+        if season.imageMode == "emoji" && !season.emojiSymbol.isEmpty {
+            shape
+                .fill(season.secondaryColor.opacity(0.15))
+                .frame(width: 220, height: 240)
+                .overlay {
+                    Text(season.emojiSymbol)
+                        .font(.system(size: 140))
+                }
+                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 4))
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+        } else if let data = season.logoData, let uiImage = UIImage(data: data) {
             Image(uiImage: uiImage)
                 .resizable()
                 .scaledToFit()
@@ -119,7 +149,7 @@ struct HomeView: View {
             Divider().frame(height: 50)
             recordStat(label: "LOSSES", value: season.losses, color: .red)
             Divider().frame(height: 50)
-            recordStat(label: "DRAWS",  value: season.draws,  color: .secondary)
+            recordStat(label: "DRAWS",  value: season.draws,  color: season.secondaryColor)
         }
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
@@ -142,48 +172,70 @@ struct HomeView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Goals For / Goals Against
+    // MARK: - Next Game card
 
-    private var goalsCard: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 0) {
-                goalsStat(label: "GOALS FOR",     value: season.goalsFor,     color: .green)
-                Divider().frame(height: 50)
-                goalsStat(label: "GOALS AGAINST", value: season.goalsAgainst, color: .red)
-            }
+    private var nextGameCard: some View {
+        Button {
+            selectedTab = 3  // Schedule tab
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar")
+                    .font(.title2)
+                    .foregroundStyle(season.primaryColor)
+                    .frame(width: 36)
 
-            // Differential
-            let diff = season.goalDifferential
-            HStack(spacing: 4) {
-                Image(systemName: diff > 0 ? "arrow.up.right.circle.fill" :
-                                  diff < 0 ? "arrow.down.right.circle.fill" :
-                                             "equal.circle.fill")
-                    .foregroundStyle(diff > 0 ? .green : diff < 0 ? .red : .secondary)
-                Text(diff == 0 ? "Even" : (diff > 0 ? "+\(diff)" : "\(diff)"))
+                if let next = season.nextGame {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("NEXT GAME")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(Self.nextGameDateFmt.string(from: next.date))
+                            .font(.subheadline.weight(.medium))
+                        HStack(spacing: 4) {
+                            Text("vs \(next.opponentName.isEmpty ? "Opponent" : next.opponentName)")
+                                .font(.body.weight(.semibold))
+                            if !next.location.isEmpty {
+                                Text("@ \(next.location)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("NEXT GAME")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text("No games scheduled")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        Text("Tap to schedule one →")
+                            .font(.caption)
+                            .foregroundStyle(season.primaryColor)
+                    }
+                }
+
+                Spacer()
+                Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(diff > 0 ? .green : diff < 0 ? .red : .secondary)
+                    .foregroundStyle(.tertiary)
             }
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color(.systemBackground))
+                    .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+            )
         }
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.systemBackground))
-                .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
-        )
+        .buttonStyle(.plain)
     }
 
-    private func goalsStat(label: String, value: Int, color: Color) -> some View {
-        VStack(spacing: 4) {
-            Text("\(value)")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .foregroundStyle(color)
-            Text(label)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
+    private static let nextGameDateFmt: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEE, MMM d 'at' h:mm a"
+        return f
+    }()
 
     // MARK: - Leader list
 
@@ -243,7 +295,10 @@ struct HomeView: View {
                 .frame(width: 36)
 
             PlayerPhotoView(player: player, size: 32)
-                .overlay(Circle().strokeBorder(player.genderColor, lineWidth: 1.5))
+                .overlay(Circle().strokeBorder(
+                    season.isCoed ? player.genderColor : season.primaryColor,
+                    lineWidth: 1.5
+                ))
 
             Text(player.name)
                 .font(.body.weight(.medium))

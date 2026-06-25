@@ -5,10 +5,17 @@ struct CourtView: View {
     @Environment(\.modelContext) private var context
     @State private var showFormationPicker = false
     @State private var showClearConfirm = false
+    @State private var showTutorial = false
+
+    @AppStorage(AppSettingKeys.courtTutorialDone) private var tutorialDone = false
 
     private var viewModel: CourtViewModel { CourtViewModel(context: context) }
     private var formation: Formation { Formation.named(season.selectedFormation) }
     private var isIPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private var hasAnyPlayer: Bool {
+        !((season.players ?? []).filter { !$0.isArchived }.isEmpty)
+    }
 
     var body: some View {
         NavigationStack {
@@ -30,6 +37,14 @@ struct CourtView: View {
             } message: { Text("All players will return to the bench.") }
             .sheet(isPresented: $showFormationPicker) {
                 FormationPickerView(season: season, viewModel: viewModel, isPresented: $showFormationPicker)
+            }
+            .sheet(isPresented: $showTutorial) {
+                CourtTutorialView(isPresented: $showTutorial, primaryColor: season.primaryColor)
+            }
+            .onAppear {
+                if !tutorialDone && hasAnyPlayer {
+                    showTutorial = true
+                }
             }
         }
     }
@@ -152,6 +167,11 @@ struct CourtView: View {
         ToolbarItem(placement: .topBarLeading) {
             Button(role: .destructive) { showClearConfirm = true } label: {
                 Image(systemName: "arrow.counterclockwise")
+            }
+        }
+        ToolbarItem(placement: .topBarLeading) {
+            Button { showTutorial = true } label: {
+                Image(systemName: "questionmark.circle")
             }
         }
         ToolbarItem(placement: .topBarTrailing) {

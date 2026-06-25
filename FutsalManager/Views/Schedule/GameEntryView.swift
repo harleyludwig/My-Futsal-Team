@@ -3,6 +3,7 @@ import SwiftUI
 private struct GoalRow: Identifiable {
     let id = UUID()
     var scorerName: String? = nil
+    var assistName: String? = nil
 }
 
 private struct GoalieRow: Identifiable {
@@ -103,13 +104,24 @@ struct GameEntryView: View {
                     .font(.subheadline)
             } else {
                 ForEach($goals) { $goal in
-                    Picker("Scorer", selection: Binding(
-                        get: { goal.scorerName ?? "" },
-                        set: { goal.scorerName = $0.isEmpty ? nil : $0 }
-                    )) {
-                        Text("No scorer").tag("")
-                        ForEach(rosterNames, id: \.self) { name in
-                            Text(name).tag(name)
+                    VStack(spacing: 6) {
+                        Picker("Scorer", selection: Binding(
+                            get: { goal.scorerName ?? "" },
+                            set: { goal.scorerName = $0.isEmpty ? nil : $0 }
+                        )) {
+                            Text("No scorer").tag("")
+                            ForEach(rosterNames, id: \.self) { name in
+                                Text(name).tag(name)
+                            }
+                        }
+                        Picker("Assist", selection: Binding(
+                            get: { goal.assistName ?? "" },
+                            set: { goal.assistName = $0.isEmpty ? nil : $0 }
+                        )) {
+                            Text("No assist").tag("")
+                            ForEach(rosterNames, id: \.self) { name in
+                                Text(name).tag(name)
+                            }
                         }
                     }
                 }
@@ -192,13 +204,15 @@ struct GameEntryView: View {
     }
 
     private func save() {
-        let scorers = goals.map { $0.scorerName }
+        let goalEntries: [(scorer: String?, assist: String?)] = goals.map {
+            ($0.scorerName, $0.assistName)
+        }
         let goalieEntries = goalies.map { (name: $0.name, saves: $0.saves) }
         viewModel.finalizeGame(
             game,
             ourScore: ourScore,
             opponentScore: opponentScore,
-            scorerNames: scorers,
+            goals: goalEntries,
             goalies: goalieEntries,
             in: season
         )

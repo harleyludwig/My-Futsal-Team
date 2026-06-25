@@ -34,7 +34,6 @@ struct RosterView: View {
     var body: some View {
         NavigationStack {
             List {
-                // Players
                 Section {
                     if activePlayers.isEmpty {
                         EmptyStateView(
@@ -45,29 +44,35 @@ struct RosterView: View {
                         .listRowBackground(Color.clear)
                     } else {
                         ForEach(activePlayers) { player in
-                            PlayerRowView(player: player, goalRank: goalLeaderRanks[player.id])
-                                .contentShape(Rectangle())
-                                .onTapGesture { editingPlayer = player }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(role: .destructive) {
-                                        RosterViewModel(context: context).removePlayer(player, from: season)
-                                    } label: {
-                                        Label("Remove", systemImage: "trash")
-                                    }
+                            PlayerRowView(
+                                player: player,
+                                season: season,
+                                goalRank: goalLeaderRanks[player.id]
+                            )
+                            .contentShape(Rectangle())
+                            .onTapGesture { editingPlayer = player }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    RosterViewModel(context: context).removePlayer(player, from: season)
+                                } label: {
+                                    Label("Remove", systemImage: "trash")
                                 }
+                            }
                         }
                     }
                 } header: {
                     HStack {
                         Text("Players (\(activePlayers.count))")
                         Spacer()
-                        let girls = activePlayers.filter { $0.gender == "Girl" }.count
-                        let boys  = activePlayers.filter { $0.gender == "Boy" }.count
-                        HStack(spacing: 8) {
-                            Label("\(girls)F", systemImage: "person.fill").foregroundStyle(.pink)
-                            Label("\(boys)M", systemImage: "person.fill").foregroundStyle(.blue)
+                        if season.isCoed {
+                            let girls = activePlayers.filter { $0.gender == "Girl" }.count
+                            let boys  = activePlayers.filter { $0.gender == "Boy" }.count
+                            HStack(spacing: 8) {
+                                Label("\(girls)F", systemImage: "person.fill").foregroundStyle(.pink)
+                                Label("\(boys)M", systemImage: "person.fill").foregroundStyle(.blue)
+                            }
+                            .font(.caption)
                         }
-                        .font(.caption)
                     }
                 }
             }

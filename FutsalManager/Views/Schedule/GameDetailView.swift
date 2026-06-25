@@ -79,9 +79,14 @@ struct GameDetailView: View {
                                 Text(goal.isOurGoal ? teamName : (game.opponentName.isEmpty ? "Opponent" : game.opponentName))
                                     .font(.subheadline.weight(.medium))
                                 if let scorer = goal.scorerName, !scorer.isEmpty {
-                                    Text("⚽ \(scorer)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                    HStack(spacing: 8) {
+                                        Text("⚽ \(scorer)")
+                                        if let assist = goal.assistName, !assist.isEmpty {
+                                            Text("🅰️ \(assist)")
+                                        }
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                 }
                             }
 

@@ -36,11 +36,12 @@ final class ScheduleViewModel {
 
     /// Convert a scheduled game into a completed one with results.
     /// Adds GoalEvent and GoalieAppearance records, bumps player stats.
+    /// `goals` is one entry per goal scored — both the scorer and (optional) assist names.
     func finalizeGame(
         _ game: Game,
         ourScore: Int,
         opponentScore: Int,
-        scorerNames: [String?],
+        goals: [(scorer: String?, assist: String?)],
         goalies: [(name: String, saves: Int)],
         in season: Season
     ) {
@@ -48,18 +49,24 @@ final class ScheduleViewModel {
         game.opponentScore = opponentScore
         game.status = "completed"
 
-        // Goals
-        for scorer in scorerNames {
-            let goal = GoalEvent(isOurGoal: true, scorerName: scorer)
+        // Goals + assists
+        for entry in goals {
+            let goal = GoalEvent(isOurGoal: true,
+                                 scorerName: entry.scorer,
+                                 assistName: entry.assist)
             goal.timestamp = game.date
             goal.game = game
             context.insert(goal)
             if game.goals == nil { game.goals = [] }
             game.goals?.append(goal)
 
-            if let s = scorer,
+            if let s = entry.scorer,
                let p = (season.players ?? []).first(where: { $0.name == s }) {
                 p.totalGoals += 1
+            }
+            if let a = entry.assist,
+               let p = (season.players ?? []).first(where: { $0.name == a }) {
+                p.totalAssists += 1
             }
         }
 
@@ -79,18 +86,18 @@ final class ScheduleViewModel {
         try? context.save()
     }
 
-    /// Edit a completed game's results in-place. Used when the coach realizes they
-    /// entered a wrong score or scorer. Reconciles player stat deltas.
-    /// (Not wired into UI in this rev — included so future edits don't double-count.)
+    /// Remove a game and reverse its stat contributions.
     func deleteGame(_ game: Game, in season: Season) {
-        // Reverse goal stats
         for goal in (game.goals ?? []) {
             if let s = goal.scorerName,
                let p = (season.players ?? []).first(where: { $0.name == s }) {
                 p.totalGoals = max(0, p.totalGoals - 1)
             }
+            if let a = goal.assistName,
+               let p = (season.players ?? []).first(where: { $0.name == a }) {
+                p.totalAssists = max(0, p.totalAssists - 1)
+            }
         }
-        // Reverse save stats
         for app in (game.goalieAppearances ?? []) {
             if let p = (season.players ?? []).first(where: { $0.name == app.goalieName }) {
                 p.totalSaves = max(0, p.totalSaves - app.saves)

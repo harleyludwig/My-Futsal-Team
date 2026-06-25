@@ -2,15 +2,22 @@ import SwiftUI
 
 struct PlayerRowView: View {
     let player: Player
+    let season: Season
     var goalRank: Int? = nil   // 1, 2, or 3 for medal display
+
+    private var formProgress: (signed: Int, total: Int) {
+        let signed = (player.formCompletions ?? []).filter { $0.isSigned }.count
+        let total  = (player.formCompletions ?? []).count
+        return (signed, total)
+    }
 
     var body: some View {
         HStack(spacing: 12) {
             // Photo
             PlayerPhotoView(player: player, size: 44)
-                .overlay(Circle().strokeBorder(player.genderColor, lineWidth: 2))
+                .overlay(Circle().strokeBorder(borderColor, lineWidth: 2))
 
-            // Name / Grade
+            // Name / Tracking value
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     if let rank = goalRank {
@@ -21,7 +28,7 @@ struct PlayerRowView: View {
                         .font(.body.weight(.medium))
                 }
                 HStack(spacing: 6) {
-                    Text(player.grade.isEmpty ? "No grade" : player.grade)
+                    Text(season.formatTrackingValue(player.trackingValue))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if !player.jerseyNumber.isEmpty {
@@ -36,30 +43,51 @@ struct PlayerRowView: View {
 
             // Right-side badges
             HStack(spacing: 6) {
-                // Goals / Saves
+                // Goals / Assists / Saves
                 if player.totalGoals > 0 {
                     statBadge(icon: "⚽", value: player.totalGoals, color: .green)
+                }
+                if player.totalAssists > 0 {
+                    statBadge(icon: "🅰️", value: player.totalAssists, color: .blue)
                 }
                 if player.totalSaves > 0 {
                     statBadge(icon: "🧤", value: player.totalSaves, color: .indigo)
                 }
 
-                // Form status indicators
-                formBadge(
-                    systemImage: player.waiverSigned ? "checkmark.seal.fill" : "checkmark.seal",
-                    color: player.waiverSigned ? .green : .orange,
-                    tooltip: "Waiver"
-                )
-                gradeCheckBadge(status: player.gradeCheckStatus)
+                // Forms indicator
+                formsIndicator
 
-                // Gender
-                Text(player.gender)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(player.genderColor)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(player.genderColor.opacity(0.12))
-                    .clipShape(Capsule())
+                // Gender pill — only when co-ed
+                if season.isCoed {
+                    Text(player.gender)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(player.genderColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(player.genderColor.opacity(0.12))
+                        .clipShape(Capsule())
+                }
+            }
+        }
+    }
+
+    private var borderColor: Color {
+        season.isCoed ? player.genderColor : season.primaryColor
+    }
+
+    @ViewBuilder
+    private var formsIndicator: some View {
+        let p = formProgress
+        if p.total > 0 {
+            let allSigned = p.signed == p.total
+            let noneSigned = p.signed == 0
+            HStack(spacing: 2) {
+                Image(systemName: allSigned ? "checkmark.seal.fill" : (noneSigned ? "seal" : "seal.fill"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(allSigned ? .green : (noneSigned ? .secondary : .orange))
+                Text("\(p.signed)/\(p.total)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -82,29 +110,5 @@ struct PlayerRowView: View {
         .padding(.vertical, 3)
         .background(color.opacity(0.1))
         .clipShape(Capsule())
-    }
-
-    private func formBadge(systemImage: String, color: Color, tooltip: String) -> some View {
-        Image(systemName: systemImage)
-            .font(.system(size: 13))
-            .foregroundStyle(color)
-    }
-
-    @ViewBuilder
-    private func gradeCheckBadge(status: String) -> some View {
-        switch status {
-        case "Eligible":
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(.green)
-        case "Ineligible":
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(.red)
-        default:
-            Image(systemName: "clock")
-                .font(.system(size: 13))
-                .foregroundStyle(.orange)
-        }
     }
 }

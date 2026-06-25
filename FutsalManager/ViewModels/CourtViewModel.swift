@@ -53,18 +53,7 @@ final class CourtViewModel {
     func benchPlayers(in season: Season) -> [Player] {
         let activeIDs = Set(courtPlayers(in: season).map { $0.id })
         return (season.players ?? []).filter {
-            !$0.isArchived &&
-            !activeIDs.contains($0.id) &&
-            $0.gradeCheckStatus != "Ineligible"
-        }
-    }
-
-    func ineligiblePlayers(in season: Season) -> [Player] {
-        let activeIDs = Set(courtPlayers(in: season).map { $0.id })
-        return (season.players ?? []).filter {
-            !$0.isArchived &&
-            !activeIDs.contains($0.id) &&
-            $0.gradeCheckStatus == "Ineligible"
+            !$0.isArchived && !activeIDs.contains($0.id)
         }
     }
 

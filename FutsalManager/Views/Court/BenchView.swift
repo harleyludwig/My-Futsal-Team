@@ -11,10 +11,6 @@ struct BenchView: View {
         viewModel.benchPlayers(in: season)
     }
 
-    private var ineligiblePlayers: [Player] {
-        viewModel.ineligiblePlayers(in: season)
-    }
-
     private var queuedIDs: Set<UUID> {
         viewModel.queuedButNotActiveIDs(in: season)
     }
@@ -26,15 +22,6 @@ struct BenchView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                if !ineligiblePlayers.isEmpty {
-                    HStack(spacing: 4) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.red)
-                        Text("\(ineligiblePlayers.count) ineligible")
-                            .foregroundStyle(.red)
-                    }
-                    .font(.caption)
-                }
                 Text("\(benchPlayers.count)")
                     .font(.caption)
                     .foregroundStyle(.secondary)

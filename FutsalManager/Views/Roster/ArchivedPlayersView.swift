@@ -26,7 +26,7 @@ struct ArchivedPlayersView: View {
             } else {
                 List(archivedPlayers) { player in
                     HStack {
-                        PlayerRowView(player: player)
+                        PlayerRowView(player: player, season: season)
                         Button("Add to Roster") {
                             addToRoster(player)
                         }

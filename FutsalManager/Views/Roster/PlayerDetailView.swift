@@ -8,20 +8,22 @@ struct PlayerDetailView: View {
     var editingPlayer: Player?
 
     @State private var name = ""
-    @State private var grade = ""
+    @State private var trackingValue: Int = 0
     @State private var gender = "Boy"
     @State private var photoData: Data?
     @State private var jerseyNumber = ""
     @State private var parentPhone = ""
-    @State private var waiverSigned = false
-    @State private var gradeCheckStatus = "Pending"
     @State private var showPhotoOptions = false
     @State private var showCamera = false
     @State private var showLibrary = false
 
     private var isEditing: Bool { editingPlayer != nil }
     private var isValid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty }
-    private let grades = (4...8).map { "Grade \($0)" }
+
+    /// Sorted form templates for this season.
+    private var sortedTemplates: [FormTemplate] {
+        (season.formTemplates ?? []).sorted { $0.sortOrder < $1.sortOrder }
+    }
 
     var body: some View {
         NavigationStack {
@@ -46,18 +48,19 @@ struct PlayerDetailView: View {
                             .keyboardType(.numberPad)
                     }
 
-                    Picker("Grade", selection: $grade) {
-                        Text("Select grade").tag("")
-                        ForEach(grades, id: \.self) { g in
-                            Text(g).tag(g)
+                    Picker(season.trackingLabel, selection: $trackingValue) {
+                        ForEach(Array(season.trackingBounds), id: \.self) { v in
+                            Text(season.formatTrackingValue(v)).tag(v)
                         }
                     }
 
-                    Picker("Gender", selection: $gender) {
-                        Text("Boy").tag("Boy")
-                        Text("Girl").tag("Girl")
+                    if season.isCoed {
+                        Picker("Gender", selection: $gender) {
+                            Text("Boy").tag("Boy")
+                            Text("Girl").tag("Girl")
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                 }
 
                 Section("Parent Contact") {
@@ -71,19 +74,7 @@ struct PlayerDetailView: View {
                     }
                 }
 
-                Section("Forms") {
-                    Toggle(isOn: $waiverSigned) {
-                        Label("Parent Waiver Signed", systemImage: waiverSigned ? "checkmark.seal.fill" : "checkmark.seal")
-                            .foregroundStyle(waiverSigned ? .green : .primary)
-                    }
-                    .tint(.green)
-
-                    Picker("Grade Check", selection: $gradeCheckStatus) {
-                        Label("Pending", systemImage: "clock").tag("Pending")
-                        Label("Eligible", systemImage: "checkmark.circle.fill").tag("Eligible")
-                        Label("Ineligible", systemImage: "xmark.circle.fill").tag("Ineligible")
-                    }
-                }
+                formsSection
             }
             .navigationTitle(isEditing ? "Edit Player" : "Add Player")
             .navigationBarTitleDisplayMode(.inline)
@@ -118,9 +109,82 @@ struct PlayerDetailView: View {
         }
     }
 
+    // MARK: - Forms Section
+
+    @ViewBuilder
+    private var formsSection: some View {
+        if sortedTemplates.isEmpty {
+            Section {
+                HStack(spacing: 8) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(.secondary)
+                    Text("Set up the forms you track in **Settings → Form Tracking**.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Forms")
+            }
+        } else if let editingPlayer {
+            Section("Forms") {
+                ForEach(sortedTemplates) { template in
+                    Toggle(template.name, isOn: bindingForCompletion(template, on: editingPlayer))
+                        .tint(.green)
+                }
+                Text("Set up which forms you track in Settings → Form Tracking.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            // When adding a new player, forms will be created as the player is inserted.
+            // Show the form names as info but no toggles (they're all false by default).
+            Section("Forms") {
+                ForEach(sortedTemplates) { template in
+                    HStack {
+                        Image(systemName: "square")
+                            .foregroundStyle(.secondary)
+                        Text(template.name)
+                        Spacer()
+                    }
+                }
+                Text("Form status can be set once the player is created.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Returns a Binding<Bool> for the FormCompletion matching the given template on a player.
+    /// If no completion record exists yet, creates one on-demand.
+    private func bindingForCompletion(_ template: FormTemplate, on player: Player) -> Binding<Bool> {
+        Binding(
+            get: {
+                (player.formCompletions ?? [])
+                    .first(where: { $0.template?.id == template.id })?
+                    .isSigned ?? false
+            },
+            set: { newValue in
+                if let existing = (player.formCompletions ?? [])
+                    .first(where: { $0.template?.id == template.id }) {
+                    existing.isSigned = newValue
+                    existing.signedAt = newValue ? Date() : nil
+                } else {
+                    let c = FormCompletion(isSigned: newValue)
+                    c.template = template
+                    c.player = player
+                    context.insert(c)
+                }
+            }
+        )
+    }
+
+    // MARK: - Photo Preview
+
     @ViewBuilder
     private var photoPreview: some View {
-        let color = gender == "Girl" ? Color.pink : Color.blue
+        let color = season.isCoed
+            ? (gender == "Girl" ? Color.pink : Color.blue)
+            : season.primaryColor
         if let data = photoData, let uiImage = UIImage(data: data) {
             Image(uiImage: uiImage)
                 .resizable()
@@ -140,34 +204,44 @@ struct PlayerDetailView: View {
         }
     }
 
+    // MARK: - Populate / Save
+
     private func populate() {
-        guard let player = editingPlayer else { return }
-        name = player.name
-        grade = player.grade
-        gender = player.gender
-        photoData = player.photoData
-        jerseyNumber = player.jerseyNumber
-        parentPhone = player.parentPhone
-        waiverSigned = player.waiverSigned
-        gradeCheckStatus = player.gradeCheckStatus
+        if let player = editingPlayer {
+            name = player.name
+            trackingValue = player.trackingValue
+            gender = player.gender
+            photoData = player.photoData
+            jerseyNumber = player.jerseyNumber
+            parentPhone = player.parentPhone
+        } else {
+            // Defaults for new player.
+            trackingValue = season.defaultTrackingValue
+            switch season.teamType {
+            case "Boys":  gender = "Boy"
+            case "Girls": gender = "Girl"
+            default:      gender = "Boy"
+            }
+        }
     }
 
     private func save() {
         if let player = editingPlayer {
             player.name = name
-            player.grade = grade
+            player.trackingValue = trackingValue
             player.gender = gender
             player.photoData = photoData
             player.jerseyNumber = jerseyNumber
             player.parentPhone = parentPhone
-            player.waiverSigned = waiverSigned
-            player.gradeCheckStatus = gradeCheckStatus
         } else {
             let vm = RosterViewModel(context: context)
             vm.addPlayer(
-                name: name, grade: grade, gender: gender, photoData: photoData,
-                jerseyNumber: jerseyNumber, parentPhone: parentPhone,
-                waiverSigned: waiverSigned, gradeCheckStatus: gradeCheckStatus,
+                name: name,
+                trackingValue: trackingValue,
+                gender: gender,
+                photoData: photoData,
+                jerseyNumber: jerseyNumber,
+                parentPhone: parentPhone,
                 to: season
             )
         }
