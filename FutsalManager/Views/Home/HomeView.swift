@@ -5,15 +5,9 @@ struct HomeView: View {
     @Binding var selectedTab: Int
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.modelContext) private var context
     @AppStorage(AppSettingKeys.showTopScorers) private var showTopScorers = true
     @AppStorage(AppSettingKeys.showTopAssists) private var showTopAssists = true
     @AppStorage(AppSettingKeys.showTopGoalies) private var showTopGoalies = true
-
-    /// Hidden developer affordance: long-press the team logo for 1.5s to
-    /// surface a dialog that seeds sample data (roster + forms + games).
-    /// Used for demos / screenshots / testing.
-    @State private var showSampleDataConfirm = false
 
     private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
     private var secondary: Color { season.secondaryColorAdjusted(for: colorScheme) }
@@ -59,12 +53,6 @@ struct HomeView: View {
                     VStack(spacing: 12) {
                         Button { selectedTab = 4 } label: { logoView }
                             .buttonStyle(.plain)
-                            // Hidden long-press → sample data loader (dev only).
-                            .simultaneousGesture(
-                                LongPressGesture(minimumDuration: 1.5).onEnded { _ in
-                                    showSampleDataConfirm = true
-                                }
-                            )
 
                         Text(season.teamName.isEmpty ? "Your Team" : season.teamName)
                             .font(.largeTitle.bold())
@@ -116,16 +104,6 @@ struct HomeView: View {
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.inline)
             .background(Color(.systemGroupedBackground))
-            .confirmationDialog("Developer: Sample Data",
-                                isPresented: $showSampleDataConfirm,
-                                titleVisibility: .visible) {
-                Button("Load Sample Data") {
-                    SampleData.populate(into: season, context: context)
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Adds 12 players, 3 form templates, 3 completed games, and 5 upcoming games to this season. Existing data is preserved (so running twice will append).")
-            }
         }
     }
 

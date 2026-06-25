@@ -43,6 +43,10 @@ struct SettingsView: View {
     @State private var formsExpanded = false
     @State private var seasonExpanded = false
     @State private var displayExpanded = false
+    @State private var developerExpanded = false
+
+    // Developer section
+    @State private var showSampleDataConfirm = false
 
     init(season: Season) {
         self.season = season
@@ -61,6 +65,7 @@ struct SettingsView: View {
                 formTrackingSection
                 seasonManagementSection
                 displaySection
+                developerSection
             }
             .navigationTitle("Settings")
             .onAppear(perform: syncColorsFromSeason)
@@ -363,6 +368,39 @@ struct SettingsView: View {
             } label: {
                 sectionHeader(icon: "paintbrush.fill", title: "Display")
             }
+        }
+    }
+
+    // MARK: - Developer section
+
+    /// Collapsed-by-default escape hatch for demos, screenshots, and testing.
+    /// Loads a representative roster, form templates, and game schedule into
+    /// the current season. Appends, doesn't replace.
+    private var developerSection: some View {
+        Section {
+            DisclosureGroup(isExpanded: $developerExpanded) {
+                Button {
+                    showSampleDataConfirm = true
+                } label: {
+                    Label("Load Sample Data", systemImage: "wand.and.stars")
+                        .foregroundStyle(primary)
+                }
+                Text("Adds 12 players, 3 form templates, 3 completed games, and 5 upcoming games to this season. Running twice appends — use Season Management → New Team for a clean slate.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } label: {
+                sectionHeader(icon: "hammer.fill", title: "Developer")
+            }
+        }
+        .confirmationDialog("Load Sample Data?",
+                            isPresented: $showSampleDataConfirm,
+                            titleVisibility: .visible) {
+            Button("Load Sample Data") {
+                SampleData.populate(into: season, context: context)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Adds 12 players, 3 forms, 3 completed games, and 5 upcoming games. Existing data is preserved.")
         }
     }
 
