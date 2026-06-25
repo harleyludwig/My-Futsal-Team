@@ -20,6 +20,14 @@ struct OnboardingView: View {
     @State private var primaryColor: Color = Color(hex: "#0A84FF") ?? .blue
     @State private var secondaryColor: Color = Color(hex: "#FF9500") ?? .orange
 
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Adjusted variant of the user's primary pick for UI chrome that needs
+    /// to remain visible against the current background. The literal user
+    /// pick is still used inside the preview card so the coach sees exactly
+    /// what they're choosing.
+    private var primaryUI: Color { primaryColor.adjustedForContrast(against: colorScheme) }
+
     private let totalSteps = 5
 
     var body: some View {
@@ -52,7 +60,7 @@ struct OnboardingView: View {
         HStack(spacing: 6) {
             ForEach(0..<totalSteps, id: \.self) { i in
                 Capsule()
-                    .fill(i <= step ? primaryColor : Color(.systemGray4))
+                    .fill(i <= step ? primaryUI : Color(.systemGray4))
                     .frame(height: 6)
             }
         }
@@ -66,7 +74,7 @@ struct OnboardingView: View {
             Spacer()
             Image(systemName: "figure.soccer")
                 .font(.system(size: 90))
-                .foregroundStyle(primaryColor)
+                .foregroundStyle(primaryUI)
 
             Text("Welcome to Futsal Manager")
                 .font(.largeTitle.bold())
@@ -211,7 +219,7 @@ struct OnboardingView: View {
             HStack(spacing: 14) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .font(.title3)
-                    .foregroundStyle(selected ? primaryColor : Color.secondary)
+                    .foregroundStyle(selected ? primaryUI : Color.secondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline)
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
@@ -224,7 +232,7 @@ struct OnboardingView: View {
                     .fill(Color(.systemBackground))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(selected ? primaryColor : Color.clear, lineWidth: 2)
+                            .strokeBorder(selected ? primaryUI : Color.clear, lineWidth: 2)
                     )
                     .shadow(color: .black.opacity(0.05), radius: 3, y: 1)
             )
@@ -253,7 +261,7 @@ struct OnboardingView: View {
                     advance()
                 }
             }
-            .tint(primaryColor)
+            .tint(primaryUI)
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .disabled(!canContinue)

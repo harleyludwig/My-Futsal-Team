@@ -17,6 +17,9 @@ struct GameEntryView: View {
     let season: Season
     let viewModel: ScheduleViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
 
     @State private var ourScore: Int = 0
     @State private var opponentScore: Int = 0
@@ -80,7 +83,7 @@ struct GameEntryView: View {
                     Spacer()
                     Text("\(ourScore)")
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(season.primaryColor)
+                        .foregroundStyle(primary)
                 }
             }
             Stepper(value: $opponentScore, in: 0...30) {
@@ -131,7 +134,7 @@ struct GameEntryView: View {
                 goals.append(GoalRow())
             } label: {
                 Label("Add Goal", systemImage: "plus.circle.fill")
-                    .foregroundStyle(season.primaryColor)
+                    .foregroundStyle(primary)
             }
         } header: {
             HStack {
@@ -180,7 +183,7 @@ struct GameEntryView: View {
                 goalies.append(GoalieRow())
             } label: {
                 Label("Add Goalie", systemImage: "plus.circle.fill")
-                    .foregroundStyle(season.primaryColor)
+                    .foregroundStyle(primary)
             }
         } header: {
             HStack {

@@ -8,6 +8,7 @@ struct CourtView: View {
     @State private var showTutorial = false
 
     @AppStorage(AppSettingKeys.courtTutorialDone) private var tutorialDone = false
+    @Environment(\.colorScheme) private var colorScheme
 
     private var viewModel: CourtViewModel { CourtViewModel(context: context) }
     private var formation: Formation { Formation.named(season.selectedFormation) }
@@ -39,7 +40,8 @@ struct CourtView: View {
                 FormationPickerView(season: season, viewModel: viewModel, isPresented: $showFormationPicker)
             }
             .sheet(isPresented: $showTutorial) {
-                CourtTutorialView(isPresented: $showTutorial, primaryColor: season.primaryColor)
+                CourtTutorialView(isPresented: $showTutorial,
+                                  primaryColor: season.primaryColorAdjusted(for: colorScheme))
             }
             .onAppear {
                 if !tutorialDone && hasAnyPlayer {

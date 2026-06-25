@@ -4,8 +4,12 @@ struct BenchView: View {
     let season: Season
     let viewModel: CourtViewModel
     var tokenSize: CGFloat = 40
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var isTargeted = false
+
+    private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
+    private var secondary: Color { season.secondaryColorAdjusted(for: colorScheme) }
 
     private var benchPlayers: [Player] {
         viewModel.benchPlayers(in: season)
@@ -43,7 +47,7 @@ struct BenchView: View {
                                 isOnCourt: false,
                                 isQueued: queuedIDs.contains(player.id),
                                 benchTokenSize: tokenSize,
-                                secondaryColor: season.secondaryColor
+                                secondaryColor: secondary
                             )
                         }
                     }
@@ -55,7 +59,7 @@ struct BenchView: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(isTargeted ? season.primaryColor.opacity(0.12) : Color(.systemBackground))
+                .fill(isTargeted ? primary.opacity(0.12) : Color(.systemBackground))
                 .shadow(color: .black.opacity(0.06), radius: 4, y: -2)
         )
         .dropDestination(for: DraggablePlayer.self) { items, _ in

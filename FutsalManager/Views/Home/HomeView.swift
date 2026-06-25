@@ -4,9 +4,13 @@ struct HomeView: View {
     let season: Season
     @Binding var selectedTab: Int
 
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(AppSettingKeys.showTopScorers) private var showTopScorers = true
     @AppStorage(AppSettingKeys.showTopAssists) private var showTopAssists = true
     @AppStorage(AppSettingKeys.showTopGoalies) private var showTopGoalies = true
+
+    private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
+    private var secondary: Color { season.secondaryColorAdjusted(for: colorScheme) }
 
     private var activePlayers: [Player] {
         (season.players ?? []).filter { !$0.isArchived }
@@ -110,33 +114,33 @@ struct HomeView: View {
         let shape = RoundedRectangle(cornerRadius: 16)
         if season.imageMode == "emoji" && !season.emojiSymbol.isEmpty {
             shape
-                .fill(season.secondaryColor.opacity(0.15))
+                .fill(secondary.opacity(0.15))
                 .frame(width: 220, height: 240)
                 .overlay {
                     Text(season.emojiSymbol)
                         .font(.system(size: 140))
                 }
-                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 4))
+                .overlay(shape.strokeBorder(primary, lineWidth: 4))
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
         } else if let data = season.logoData, let uiImage = UIImage(data: data) {
             Image(uiImage: uiImage)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 220, height: 240)
-                .background(season.secondaryColor.opacity(0.08))
+                .background(secondary.opacity(0.08))
                 .clipShape(shape)
-                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 4))
+                .overlay(shape.strokeBorder(primary, lineWidth: 4))
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
         } else {
             shape
-                .fill(season.secondaryColor.opacity(0.15))
+                .fill(secondary.opacity(0.15))
                 .frame(width: 220, height: 240)
                 .overlay {
                     Image(systemName: "soccerball")
                         .font(.system(size: 100))
-                        .foregroundStyle(season.secondaryColor)
+                        .foregroundStyle(secondary)
                 }
-                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 4))
+                .overlay(shape.strokeBorder(primary, lineWidth: 4))
                 .shadow(color: .black.opacity(0.1), radius: 6, y: 3)
         }
     }
@@ -145,11 +149,11 @@ struct HomeView: View {
 
     private var recordCard: some View {
         HStack(spacing: 0) {
-            recordStat(label: "WINS",   value: season.wins,   color: season.primaryColor)
+            recordStat(label: "WINS",   value: season.wins,   color: primary)
             Divider().frame(height: 50)
             recordStat(label: "LOSSES", value: season.losses, color: .red)
             Divider().frame(height: 50)
-            recordStat(label: "DRAWS",  value: season.draws,  color: season.secondaryColor)
+            recordStat(label: "DRAWS",  value: season.draws,  color: secondary)
         }
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
@@ -181,7 +185,7 @@ struct HomeView: View {
             HStack(spacing: 12) {
                 Image(systemName: "calendar")
                     .font(.title2)
-                    .foregroundStyle(season.primaryColor)
+                    .foregroundStyle(primary)
                     .frame(width: 36)
 
                 if let next = season.nextGame {
@@ -211,7 +215,7 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                         Text("Tap to schedule one →")
                             .font(.caption)
-                            .foregroundStyle(season.primaryColor)
+                            .foregroundStyle(primary)
                     }
                 }
 
@@ -250,7 +254,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .foregroundStyle(season.primaryColor)
+                    .foregroundStyle(primary)
                 Text(title)
                     .font(.headline)
             }
@@ -296,7 +300,7 @@ struct HomeView: View {
 
             PlayerPhotoView(player: player, size: 32)
                 .overlay(Circle().strokeBorder(
-                    season.isCoed ? player.genderColor : season.primaryColor,
+                    season.isCoed ? player.genderColor : primary,
                     lineWidth: 1.5
                 ))
 
@@ -307,7 +311,7 @@ struct HomeView: View {
 
             Text("\(value)")
                 .font(.title3.weight(.bold))
-                .foregroundStyle(season.primaryColor)
+                .foregroundStyle(primary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

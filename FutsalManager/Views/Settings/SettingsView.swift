@@ -5,6 +5,10 @@ struct SettingsView: View {
     let season: Season
 
     @Environment(\.modelContext) private var context
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
+    private var secondary: Color { season.secondaryColorAdjusted(for: colorScheme) }
 
     // Photo / emoji picker UI state
     @State private var showPhotoOptions = false
@@ -196,37 +200,37 @@ struct SettingsView: View {
         let shape = RoundedRectangle(cornerRadius: 12)
         if season.imageMode == "emoji" && !season.emojiSymbol.isEmpty {
             shape
-                .fill(season.secondaryColor.opacity(0.15))
+                .fill(secondary.opacity(0.15))
                 .frame(width: 110, height: 120)
                 .overlay {
                     Text(season.emojiSymbol)
                         .font(.system(size: 70))
                 }
-                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 3))
+                .overlay(shape.strokeBorder(primary, lineWidth: 3))
         } else if let data = season.logoData, let uiImage = UIImage(data: data) {
             Image(uiImage: uiImage)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 110, height: 120)
-                .background(season.secondaryColor.opacity(0.08))
+                .background(secondary.opacity(0.08))
                 .clipShape(shape)
-                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 3))
+                .overlay(shape.strokeBorder(primary, lineWidth: 3))
         } else {
             shape
-                .fill(season.secondaryColor.opacity(0.15))
+                .fill(secondary.opacity(0.15))
                 .frame(width: 110, height: 120)
                 .overlay {
                     Image(systemName: "camera.fill")
                         .font(.title)
-                        .foregroundStyle(season.secondaryColor)
+                        .foregroundStyle(secondary)
                 }
-                .overlay(shape.strokeBorder(season.primaryColor, lineWidth: 3))
+                .overlay(shape.strokeBorder(primary, lineWidth: 3))
         }
     }
 
     private func labeledField(icon: String, placeholder: String, text: Binding<String>) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: icon).foregroundStyle(season.primaryColor)
+            Image(systemName: icon).foregroundStyle(primary)
             TextField(placeholder, text: text).font(.body.weight(.medium))
         }
     }
@@ -267,7 +271,7 @@ struct SettingsView: View {
                     showAddForm = true
                 } label: {
                     Label("Add Form", systemImage: "plus.circle.fill")
-                        .foregroundStyle(season.primaryColor)
+                        .foregroundStyle(primary)
                 }
             } label: {
                 sectionHeader(icon: "doc.text.fill", title: "Form Tracking")
@@ -314,7 +318,7 @@ struct SettingsView: View {
                     showNewSeasonChoice = true
                 } label: {
                     Label("Start New Season", systemImage: "calendar.badge.plus")
-                        .foregroundStyle(season.primaryColor)
+                        .foregroundStyle(primary)
                 }
             } label: {
                 sectionHeader(icon: "calendar.badge.clock", title: "Season Management")
@@ -352,7 +356,7 @@ struct SettingsView: View {
 
     private func sectionHeader(icon: String, title: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: icon).foregroundStyle(season.primaryColor)
+            Image(systemName: icon).foregroundStyle(primary)
             Text(title).font(.headline)
         }
     }

@@ -4,6 +4,7 @@ struct FormationPickerView: View {
     let season: Season
     let viewModel: CourtViewModel
     @Binding var isPresented: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         NavigationStack {
@@ -23,7 +24,7 @@ struct FormationPickerView: View {
                         Spacer()
                         if season.selectedFormation == formation.name {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(season.primaryColor)
+                                .foregroundStyle(season.primaryColorAdjusted(for: colorScheme))
                         }
                     }
                 }

@@ -28,6 +28,7 @@ struct ContentView: View {
 
 struct MainTabView: View {
     let season: Season
+    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedTab: Int = 0
 
     var body: some View {
@@ -52,6 +53,6 @@ struct MainTabView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 .tag(4)
         }
-        .tint(season.primaryColor)
+        .tint(season.primaryColorAdjusted(for: colorScheme))
     }
 }

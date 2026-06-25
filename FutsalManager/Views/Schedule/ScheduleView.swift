@@ -4,11 +4,13 @@ import SwiftData
 struct ScheduleView: View {
     let season: Season
     @Environment(\.modelContext) private var context
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var showAddGame = false
     @State private var entryGame: Game?
 
     private var viewModel: ScheduleViewModel { ScheduleViewModel(context: context) }
+    private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
 
     private var upcoming: [Game] {
         (season.games ?? [])
@@ -108,7 +110,7 @@ struct ScheduleView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Image(systemName: "calendar")
-                    .foregroundStyle(season.primaryColor)
+                    .foregroundStyle(primary)
                 Text(Self.dateFmt.string(from: game.date))
                     .font(.subheadline.weight(.medium))
                 Spacer()

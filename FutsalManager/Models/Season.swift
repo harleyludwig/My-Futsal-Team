@@ -54,13 +54,27 @@ final class Season {
 
 extension Season {
     /// User-customizable primary color (set via Settings → ColorPicker).
+    /// This is the raw stored color — use `primaryColorAdjusted(for:)` for
+    /// any UI that paints on a system background.
     var primaryColor: Color {
         Color(hex: primaryColorHex) ?? .blue
     }
 
-    /// User-customizable secondary/accent color.
+    /// User-customizable secondary/accent color (raw stored value).
     var secondaryColor: Color {
         Color(hex: secondaryColorHex) ?? .orange
+    }
+
+    /// Primary color, nudged for readable contrast against the current
+    /// color scheme. Use this for any text, icon, or border that sits on a
+    /// system background — otherwise pure black/white blend in.
+    func primaryColorAdjusted(for scheme: ColorScheme) -> Color {
+        primaryColor.adjustedForContrast(against: scheme)
+    }
+
+    /// Secondary/accent color, nudged for readable contrast.
+    func secondaryColorAdjusted(for scheme: ColorScheme) -> Color {
+        secondaryColor.adjustedForContrast(against: scheme)
     }
 
     /// Co-ed seasons display gender markings on the roster and color tokens

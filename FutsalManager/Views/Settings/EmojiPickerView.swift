@@ -6,6 +6,9 @@ import SwiftUI
 struct EmojiPickerView: View {
     let season: Season
     @Binding var isPresented: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
 
     private let emojiSets: [(name: String, emojis: [String])] = [
         ("Sports", [
@@ -52,13 +55,13 @@ struct EmojiPickerView: View {
                                             .background(
                                                 RoundedRectangle(cornerRadius: 10)
                                                     .fill(emoji == season.emojiSymbol
-                                                          ? season.primaryColor.opacity(0.2)
+                                                          ? primary.opacity(0.2)
                                                           : Color(.systemBackground))
                                             )
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 10)
                                                     .strokeBorder(
-                                                        emoji == season.emojiSymbol ? season.primaryColor : .clear,
+                                                        emoji == season.emojiSymbol ? primary : .clear,
                                                         lineWidth: 2
                                                     )
                                             )

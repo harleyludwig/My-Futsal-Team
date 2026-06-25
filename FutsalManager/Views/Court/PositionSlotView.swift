@@ -6,6 +6,7 @@ struct PositionSlotView: View {
     let season: Season
     let viewModel: CourtViewModel
     var tokenSize: CGFloat = 62
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var isTargeted = false
 
@@ -49,7 +50,7 @@ struct PositionSlotView: View {
                 )
                 .overlay(
                     Circle()
-                        .strokeBorder(season.secondaryColor, lineWidth: 1.5)
+                        .strokeBorder(season.secondaryColorAdjusted(for: colorScheme), lineWidth: 1.5)
                         .padding(-2.5)
                 )
                 .onTapGesture {
