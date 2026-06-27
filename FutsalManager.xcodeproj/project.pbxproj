@@ -42,7 +42,6 @@
 		B000B003 /* ColorHex.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B003 /* ColorHex.swift */; };
 		B000B004 /* LibraryPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B004 /* LibraryPicker.swift */; };
 		B000B005 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B005 /* AppSettings.swift */; };
-		B000B006 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B006 /* SampleData.swift */; };
 		B000C001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F000C001 /* Assets.xcassets */; };
 		B000C002 /* Preview Content in Resources */ = {isa = PBXBuildFile; fileRef = F000C002 /* Preview Content */; };
 		B000D001 /* FormTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000D001 /* FormTemplate.swift */; };
@@ -88,7 +87,6 @@
 		F000B003 /* ColorHex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHex.swift; sourceTree = "<group>"; };
 		F000B004 /* LibraryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPicker.swift; sourceTree = "<group>"; };
 		F000B005 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
-		F000B006 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
 		F000C001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F000C002 /* Preview Content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Preview Content"; path = "FutsalManager/Preview Content"; sourceTree = SOURCE_ROOT; };
 		F000C003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -341,7 +339,6 @@
 			files = (
 				B0007001 /* AddGameView.swift in Sources */,
 				B000B005 /* AppSettings.swift in Sources */,
-				B000B006 /* SampleData.swift in Sources */,
 				B0006001 /* ArchivedPlayersView.swift in Sources */,
 				B0004001 /* BenchView.swift in Sources */,
 				B000B001 /* CameraPicker.swift in Sources */,
