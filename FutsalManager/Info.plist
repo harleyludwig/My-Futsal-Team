@@ -68,15 +68,11 @@
 	<key>DTXcodeBuild</key>
 	<string>17E202</string>
 	<key>MinimumOSVersion</key>
-	<string>18.0</string>
+	<string>17.0</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Used to take player photos</string>
+	<string>Futsal Manager uses the camera so you can take a photo for each player's profile or your team logo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Used to select player photos</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
+	<string>Futsal Manager accesses your photo library so you can pick a photo for each player or your team logo.</string>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer>
