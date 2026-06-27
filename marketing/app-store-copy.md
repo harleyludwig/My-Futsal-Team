@@ -115,7 +115,7 @@ First release! Thanks for trying Futsal Manager.
 
 This is a coach-first app for managing your youth futsal team — roster, court, schedule, and stats, all local to your device. No accounts, no cloud, no nonsense.
 
-Feedback or feature requests? Drop me a line: harleyludwig1976@gmail.com
+Feedback or feature requests? Drop me a line: support@oso-creations.com
 ```
 
 *(For v1.0 only. For 1.1 onward, list the actual changes.)*
