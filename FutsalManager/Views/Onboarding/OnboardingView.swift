@@ -98,7 +98,7 @@ struct OnboardingView: View {
                 .font(.system(size: 90))
                 .foregroundStyle(primaryUI)
 
-            Text("Welcome to Futsal Manager")
+            Text("Welcome to My Futsal Team")
                 .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
 

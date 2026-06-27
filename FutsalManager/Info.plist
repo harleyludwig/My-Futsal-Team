@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Futsal Manager</string>
+	<string>My Futsal Team</string>
 	<key>CFBundleExecutable</key>
 	<string>FutsalManager</string>
 	<key>CFBundleIcons</key>
@@ -70,9 +70,9 @@
 	<key>MinimumOSVersion</key>
 	<string>17.0</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Futsal Manager uses the camera so you can take a photo for each player's profile or your team logo.</string>
+	<string>My Futsal Team uses the camera so you can take a photo for each player's profile or your team logo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Futsal Manager accesses your photo library so you can pick a photo for each player or your team logo.</string>
+	<string>My Futsal Team accesses your photo library so you can pick a photo for each player or your team logo.</string>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer>

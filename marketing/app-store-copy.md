@@ -1,4 +1,4 @@
-# Futsal Manager — App Store copy
+# My Futsal Team — App Store copy
 
 Drop these directly into App Store Connect. Counts at the bottom of each
 section are the field limits Apple enforces.
@@ -8,10 +8,10 @@ section are the field limits Apple enforces.
 ## App Name *(30 chars)*
 
 ```
-Futsal Manager
+My Futsal Team
 ```
 
-*(14 chars — well under the 30 cap. If taken, your fallbacks: "Futsal Manager Pro", "Futsal Coach", "Panther Futsal".)*
+*(14 chars — well under the 30 cap.)*
 
 ---
 
@@ -49,7 +49,7 @@ Roster, schedule, and game stats for youth futsal coaches — drag-and-drop tact
 ## Description *(4000 chars max)*
 
 ```
-Futsal Manager is a focused, no-frills app for coaches who manage a youth futsal team — roster, schedule, and game-day stats — without subscriptions, accounts, or cloud sync hassles. Your data stays on your device.
+My Futsal Team is a focused, no-frills app for coaches who manage a youth futsal team — roster, schedule, and game-day stats — without subscriptions, accounts, or cloud sync hassles. Your data stays on your device.
 
 ROSTER
 • Add players with photos, jersey numbers, parent contact info, and grade / age / birth-year tracking
@@ -85,7 +85,7 @@ PRIVACY-FIRST
 • Your roster, your data, your device
 • Camera and photo library are only accessed when you explicitly take or pick a photo
 
-Built for youth futsal coaches by a youth futsal coach. Whether your team is 8 kids or 20, recreational or competitive, indoor or futsal-specific, Futsal Manager keeps the off-the-court work out of your way so you can focus on the game.
+Built for youth futsal coaches by a youth futsal coach. Whether your team is 8 kids or 20, recreational or competitive, indoor or futsal-specific, My Futsal Team keeps the off-the-court work out of your way so you can focus on the game.
 ```
 
 *(About 2,300 chars — well under the 4,000 cap. Trim or expand as you like.)*
@@ -111,7 +111,7 @@ Notes:
 ## What's New in This Version *(4000 chars, used on every release)*
 
 ```
-First release! Thanks for trying Futsal Manager.
+First release! Thanks for trying My Futsal Team.
 
 This is a coach-first app for managing your youth futsal team — roster, court, schedule, and stats, all local to your device. No accounts, no cloud, no nonsense.
 
