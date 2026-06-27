@@ -86,6 +86,9 @@ PRIVACY-FIRST
 • Camera and photo library are only accessed when you explicitly take or pick a photo
 
 Built for youth futsal coaches by a youth futsal coach. Whether your team is 8 kids or 20, recreational or competitive, indoor or futsal-specific, My Futsal Team keeps the off-the-court work out of your way so you can focus on the game.
+
+GIVING BACK
+$0.10 from every sale goes to support the Nile Garden Elementary School futsal team. Thanks for backing youth futsal!
 ```
 
 *(About 2,300 chars — well under the 4,000 cap. Trim or expand as you like.)*
