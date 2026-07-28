@@ -26,6 +26,12 @@ struct SettingsView: View {
     @State private var showSameTeamConfirm = false
     @State private var newSeasonName = ""
 
+    // Import & Export UI state
+    @State private var showFileImporter = false
+    @State private var exportURL: URL?
+    @State private var importResultMessage: String?
+    @State private var importErrorMessage: String?
+
     // Color picker local state. Initialized from the season directly in init
     // so the first frame shows the actual stored colors, not the .blue/.orange
     // defaults flashing before .onAppear hydrates them.
@@ -43,6 +49,7 @@ struct SettingsView: View {
     @State private var formsExpanded = false
     @State private var seasonExpanded = false
     @State private var displayExpanded = false
+    @State private var importExportExpanded = false
 
     init(season: Season) {
         self.season = season
@@ -60,6 +67,7 @@ struct SettingsView: View {
                 teamSection
                 formTrackingSection
                 seasonManagementSection
+                importExportSection
                 displaySection
             }
             .navigationTitle("Settings")
@@ -148,6 +156,48 @@ struct SettingsView: View {
                 }
             } message: {
                 Text("Players advance and roll over. Forms and colors carry forward.")
+            }
+            // Share sheet for exporting the roster JSON
+            .sheet(item: Binding(
+                get: { exportURL.map { IdentifiableURL(url: $0) } },
+                set: { exportURL = $0?.url }
+            )) { wrapper in
+                ExportShareSheet(url: wrapper.url)
+            }
+            // File picker for importing a TryoutDay or MFT JSON
+            .fileImporter(
+                isPresented: $showFileImporter,
+                allowedContentTypes: [.json],
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    do {
+                        let summary = try TeamImporter.importPlayers(from: url, into: season, context: context)
+                        importResultMessage = summary.message
+                    } catch {
+                        importErrorMessage = "Import failed: \(error.localizedDescription)"
+                    }
+                case .failure(let error):
+                    importErrorMessage = "Couldn't open the file: \(error.localizedDescription)"
+                }
+            }
+            .alert("Import Complete", isPresented: Binding(
+                get: { importResultMessage != nil },
+                set: { if !$0 { importResultMessage = nil } }
+            )) {
+                Button("OK") { importResultMessage = nil }
+            } message: {
+                Text(importResultMessage ?? "")
+            }
+            .alert("Something Went Wrong", isPresented: Binding(
+                get: { importErrorMessage != nil },
+                set: { if !$0 { importErrorMessage = nil } }
+            )) {
+                Button("OK") { importErrorMessage = nil }
+            } message: {
+                Text(importErrorMessage ?? "")
             }
         }
     }
@@ -346,6 +396,43 @@ struct SettingsView: View {
         RosterViewModel(context: context).startNewTeam()
     }
 
+    // MARK: - Import & Export section
+
+    /// Import / export the current season's roster as JSON. The schema matches
+    /// the TryoutDay app's export format so rosters flow both ways:
+    ///   TryoutDay → MFT: bring the just-tried-out team into a new season.
+    ///   MFT → TryoutDay: send last year's team back into TryoutDay as
+    ///   returning players for next year's tryouts.
+    private var importExportSection: some View {
+        Section {
+            DisclosureGroup(isExpanded: $importExportExpanded) {
+                Button {
+                    do {
+                        exportURL = try TeamExporter.writeExport(for: season)
+                    } catch {
+                        importErrorMessage = "Couldn't create the export file: \(error.localizedDescription)"
+                    }
+                } label: {
+                    Label("Export Roster to File", systemImage: "square.and.arrow.up")
+                        .foregroundStyle(primary)
+                }
+
+                Button {
+                    showFileImporter = true
+                } label: {
+                    Label("Import Roster from File", systemImage: "square.and.arrow.down")
+                        .foregroundStyle(primary)
+                }
+
+                Text("Import and export use the same JSON format as the TryoutDay app, so rosters can move between both apps. Duplicates are skipped on import.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } label: {
+                sectionHeader(icon: "arrow.up.arrow.down.circle", title: "Import & Export")
+            }
+        }
+    }
+
     // MARK: - Display section
 
     private var displaySection: some View {
@@ -378,3 +465,10 @@ struct SettingsView: View {
 
 // FormTemplate needs Identifiable conformance for alert(item:) — SwiftData @Model already provides id.
 extension FormTemplate {}
+
+/// Wraps a URL so `.sheet(item:)` can drive the export share sheet; URL itself
+/// isn't Identifiable and using its absoluteString would collide across exports.
+private struct IdentifiableURL: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
