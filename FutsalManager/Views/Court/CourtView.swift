@@ -9,10 +9,14 @@ struct CourtView: View {
 
     @AppStorage(AppSettingKeys.courtTutorialDone) private var tutorialDone = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var hSizeClass
 
     private var viewModel: CourtViewModel { CourtViewModel(context: context) }
     private var formation: Formation { Formation.named(season.selectedFormation) }
-    private var isIPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    // Regular width covers iPad, iPad in a wide Split View slot, and the
+    // iPhone Duo's inner (unfolded) display — anywhere the court has room
+    // for the roomier layout. Narrow Split View slots fall back to compact.
+    private var isRegularWidth: Bool { hSizeClass == .regular }
 
     private var hasAnyPlayer: Bool {
         !((season.players ?? []).filter { !$0.isArchived }.isEmpty)
@@ -22,7 +26,7 @@ struct CourtView: View {
         NavigationStack {
             GeometryReader { geo in
                 let landscape = geo.size.width > geo.size.height
-                if isIPad && landscape {
+                if isRegularWidth && landscape {
                     iPadLandscape(geo: geo)
                 } else {
                     portraitLayout(geo: geo)
@@ -55,12 +59,12 @@ struct CourtView: View {
 
     /// iPhone + iPad portrait — court stacked above bench
     private func portraitLayout(geo: GeometryProxy) -> some View {
-        let tokenSize: CGFloat = isIPad ? 80 : 62
+        let tokenSize: CGFloat = isRegularWidth ? 80 : 62
         return VStack(spacing: 0) {
             courtCanvas(tokenSize: tokenSize)
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-            BenchView(season: season, viewModel: viewModel, tokenSize: isIPad ? 52 : 40)
+            BenchView(season: season, viewModel: viewModel, tokenSize: isRegularWidth ? 52 : 40)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
         }
