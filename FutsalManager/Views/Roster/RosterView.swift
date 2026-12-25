@@ -12,7 +12,31 @@ struct RosterView: View {
     private var activePlayers: [Player] {
         (season.players ?? [])
             .filter { !$0.isArchived }
-            .sorted { $0.name < $1.name }
+            .sorted {
+                if $0.sortOrder != $1.sortOrder { return $0.sortOrder < $1.sortOrder }
+                return $0.name < $1.name
+            }
+    }
+
+    private func applyReorder(movingIDs: [UUID], before targetID: UUID?) {
+        var ordered = activePlayers
+        let moving = Set(movingIDs)
+        var moved: [Player] = []
+        moved.reserveCapacity(moving.count)
+        ordered.removeAll { player in
+            guard moving.contains(player.id) else { return false }
+            moved.append(player)
+            return true
+        }
+        if let targetID, let idx = ordered.firstIndex(where: { $0.id == targetID }) {
+            ordered.insert(contentsOf: moved, at: idx)
+        } else {
+            ordered.append(contentsOf: moved)
+        }
+        for (index, player) in ordered.enumerated() {
+            player.sortOrder = index
+        }
+        try? context.save()
     }
 
     /// Maps player ID → medal rank (1, 2, 3) for top goal scorers.
@@ -44,22 +68,7 @@ struct RosterView: View {
                         )
                         .listRowBackground(Color.clear)
                     } else {
-                        ForEach(activePlayers) { player in
-                            PlayerRowView(
-                                player: player,
-                                season: season,
-                                goalRank: goalLeaderRanks[player.id]
-                            )
-                            .contentShape(Rectangle())
-                            .onTapGesture { editingPlayer = player }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    RosterViewModel(context: context).removePlayer(player, from: season)
-                                } label: {
-                                    Label("Remove", systemImage: "trash")
-                                }
-                            }
-                        }
+                        playerRows
                     }
                 } header: {
                     HStack {
@@ -98,6 +107,47 @@ struct RosterView: View {
             }
             .navigationDestination(isPresented: $showArchived) {
                 ArchivedPlayersView(season: season)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var playerRows: some View {
+        if #available(iOS 27.0, *) {
+            ForEach(activePlayers) { player in
+                playerRow(for: player)
+            }
+            .reorderable()
+            .reorderContainer(for: Player.self, itemID: \.id) { difference in
+                let targetID: UUID? = {
+                    switch difference.destination.position {
+                    case .before(let id): return id
+                    case .end: return nil
+                    }
+                }()
+                applyReorder(movingIDs: difference.sources, before: targetID)
+            }
+        } else {
+            ForEach(activePlayers) { player in
+                playerRow(for: player)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func playerRow(for player: Player) -> some View {
+        PlayerRowView(
+            player: player,
+            season: season,
+            goalRank: goalLeaderRanks[player.id]
+        )
+        .contentShape(Rectangle())
+        .onTapGesture { editingPlayer = player }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+                RosterViewModel(context: context).removePlayer(player, from: season)
+            } label: {
+                Label("Remove", systemImage: "trash")
             }
         }
     }

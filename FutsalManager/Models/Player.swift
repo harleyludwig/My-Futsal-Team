@@ -21,6 +21,7 @@ final class Player {
     var totalSaves: Int = 0
     var jerseyNumber: String = ""
     var parentPhone: String = ""
+    var sortOrder: Int = 0
 
     @Relationship var season: Season? = nil
 

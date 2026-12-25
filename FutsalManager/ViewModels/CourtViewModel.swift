@@ -53,9 +53,12 @@ final class CourtViewModel {
 
     func benchPlayers(in season: Season) -> [Player] {
         let activeIDs = Set(courtPlayers(in: season).map { $0.id })
-        return (season.players ?? []).filter {
-            !$0.isArchived && !activeIDs.contains($0.id)
-        }
+        return (season.players ?? [])
+            .filter { !$0.isArchived && !activeIDs.contains($0.id) }
+            .sorted {
+                if $0.sortOrder != $1.sortOrder { return $0.sortOrder < $1.sortOrder }
+                return $0.name < $1.name
+            }
     }
 
     /// IDs of players sitting in queue position 2 or 3 (visible on bench but already queued).
