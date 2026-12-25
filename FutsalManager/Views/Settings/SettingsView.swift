@@ -52,6 +52,34 @@ struct SettingsView: View {
     @State private var importExportExpanded = false
     @State private var aboutExpanded = false
 
+    // Half-open master/detail selection
+    @State private var selectedCategory: SettingsCategory = .team
+
+    enum SettingsCategory: String, CaseIterable, Identifiable {
+        case team, forms, season, importExport, display, about
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .team: return "Team"
+            case .forms: return "Form Tracking"
+            case .season: return "Season"
+            case .importExport: return "Import & Export"
+            case .display: return "Display"
+            case .about: return "About"
+            }
+        }
+        var icon: String {
+            switch self {
+            case .team: return "person.3.sequence.fill"
+            case .forms: return "list.clipboard.fill"
+            case .season: return "calendar.badge.clock"
+            case .importExport: return "square.and.arrow.up.on.square"
+            case .display: return "slider.horizontal.3"
+            case .about: return "info.circle.fill"
+            }
+        }
+    }
+
     init(season: Season) {
         self.season = season
         _primaryColor   = State(initialValue: season.primaryColor)
@@ -63,16 +91,30 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                teamSection
-                formTrackingSection
-                seasonManagementSection
-                importExportSection
-                displaySection
-                aboutSection
+        HalfOpenSplit(swapInPortrait: true) {
+            NavigationStack {
+                Form {
+                    teamSection
+                    formTrackingSection
+                    seasonManagementSection
+                    importExportSection
+                    displaySection
+                    aboutSection
+                }
+                .navigationTitle("Settings")
             }
-            .navigationTitle("Settings")
+        } leading: {
+            NavigationStack {
+                categoryList
+                    .navigationTitle("Settings")
+            }
+        } trailing: {
+            NavigationStack {
+                selectedCategoryForm
+                    .navigationTitle(selectedCategory.title)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
             .onAppear(perform: syncColorsFromSeason)
             .confirmationDialog("Team Logo", isPresented: $showPhotoOptions) {
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -201,6 +243,57 @@ struct SettingsView: View {
             } message: {
                 Text(importErrorMessage ?? "")
             }
+    }
+
+    // MARK: - Category list (half-open master)
+
+    private var categoryList: some View {
+        List {
+            ForEach(SettingsCategory.allCases) { cat in
+                Button {
+                    selectedCategory = cat
+                } label: {
+                    Label(cat.title, systemImage: cat.icon)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(
+                    selectedCategory == cat
+                        ? Color.accentColor.opacity(0.12)
+                        : Color(.systemBackground)
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var selectedCategoryForm: some View {
+        Form {
+            switch selectedCategory {
+            case .team: teamSection
+            case .forms: formTrackingSection
+            case .season: seasonManagementSection
+            case .importExport: importExportSection
+            case .display: displaySection
+            case .about: aboutSection
+            }
+        }
+        .onAppear { expandSelectedCategory() }
+        .onChange(of: selectedCategory) { _, _ in expandSelectedCategory() }
+    }
+
+    /// When the half-open detail pane shows a category, force its DisclosureGroup open
+    /// so the user doesn't have to tap twice (once on the master row, once on the chevron).
+    private func expandSelectedCategory() {
+        switch selectedCategory {
+        case .team: teamExpanded = true
+        case .forms: formsExpanded = true
+        case .season: seasonExpanded = true
+        case .importExport: importExportExpanded = true
+        case .display: displayExpanded = true
+        case .about: aboutExpanded = true
         }
     }
 

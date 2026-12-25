@@ -5,9 +5,11 @@ struct ScheduleView: View {
     let season: Season
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isHalfOpen) private var isHalfOpen
 
     @State private var showAddGame = false
     @State private var entryGame: Game?
+    @State private var selectedGameID: UUID?
 
     private var viewModel: ScheduleViewModel { ScheduleViewModel(context: context) }
     private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
@@ -28,6 +30,11 @@ struct ScheduleView: View {
         season.teamName.isEmpty ? "Us" : season.teamName
     }
 
+    private var selectedGame: Game? {
+        guard let id = selectedGameID else { return nil }
+        return (season.games ?? []).first { $0.id == id }
+    }
+
     private static let dateFmt: DateFormatter = {
         let f = DateFormatter()
         f.dateStyle = .medium
@@ -36,39 +43,97 @@ struct ScheduleView: View {
     }()
 
     var body: some View {
-        NavigationStack {
+        HalfOpenSplit(swapInPortrait: true) {
+            NavigationStack { listContent(selectRowInsteadOfOpen: false) }
+        } leading: {
+            // Half-open master pane: list, tap to select
+            NavigationStack { listContent(selectRowInsteadOfOpen: true) }
+        } trailing: {
+            // Half-open detail pane: game-specific lineup planner
             Group {
-                if upcoming.isEmpty && completed.isEmpty {
-                    EmptyStateView(
-                        icon: "calendar",
-                        title: "No Games Yet",
-                        subtitle: "Tap + to schedule your first game."
-                    )
+                if let game = selectedGame {
+                    GameLineupPanel(game: game, season: season)
                 } else {
-                    List {
-                        if !upcoming.isEmpty {
-                            Section("Upcoming (\(upcoming.count))") {
-                                ForEach(upcoming) { game in
-                                    Button {
+                    emptyDetail
+                }
+            }
+            .background(Color(.secondarySystemBackground))
+        }
+        .sheet(isPresented: $showAddGame) {
+            AddGameView(season: season, viewModel: viewModel)
+        }
+        .sheet(item: $entryGame) { game in
+            GameEntryView(game: game, season: season, viewModel: viewModel)
+        }
+    }
+
+    // MARK: - List
+
+    @ViewBuilder
+    private func listContent(selectRowInsteadOfOpen: Bool) -> some View {
+        Group {
+            if upcoming.isEmpty && completed.isEmpty {
+                EmptyStateView(
+                    icon: "calendar",
+                    title: "No Games Yet",
+                    subtitle: "Tap + to schedule your first game."
+                )
+            } else {
+                List {
+                    if !upcoming.isEmpty {
+                        Section("Upcoming (\(upcoming.count))") {
+                            ForEach(upcoming) { game in
+                                Button {
+                                    if selectRowInsteadOfOpen {
+                                        selectedGameID = game.id
+                                    } else {
                                         entryGame = game
+                                    }
+                                } label: {
+                                    upcomingRow(game)
+                                        .background(
+                                            (selectRowInsteadOfOpen && selectedGameID == game.id)
+                                                ? Color.accentColor.opacity(0.12)
+                                                : Color.clear
+                                        )
+                                }
+                                .tint(.primary)
+                                .swipeActions {
+                                    Button(role: .destructive) {
+                                        viewModel.deleteGame(game, in: season)
+                                        if selectedGameID == game.id { selectedGameID = nil }
                                     } label: {
-                                        upcomingRow(game)
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if !completed.isEmpty {
+                        Section("Completed (\(completed.count))") {
+                            ForEach(completed) { game in
+                                if selectRowInsteadOfOpen {
+                                    Button {
+                                        selectedGameID = game.id
+                                    } label: {
+                                        completedRow(game)
+                                            .background(
+                                                selectedGameID == game.id
+                                                    ? Color.accentColor.opacity(0.12)
+                                                    : Color.clear
+                                            )
                                     }
                                     .tint(.primary)
                                     .swipeActions {
                                         Button(role: .destructive) {
                                             viewModel.deleteGame(game, in: season)
+                                            if selectedGameID == game.id { selectedGameID = nil }
                                         } label: {
                                             Label("Delete", systemImage: "trash")
                                         }
                                     }
-                                }
-                            }
-                        }
-
-                        if !completed.isEmpty {
-                            Section("Completed (\(completed.count))") {
-                                ForEach(completed) { game in
+                                } else {
                                     NavigationLink {
                                         GameDetailView(game: game, season: season)
                                     } label: {
@@ -87,29 +152,42 @@ struct ScheduleView: View {
                     }
                 }
             }
-            .navigationTitle("Schedule")
-            .toolbar {
-                if #available(iOS 27.0, *) {
-                    ToolbarItem(placement: .topBarPinnedTrailing) {
-                        Button { showAddGame = true } label: {
-                            Image(systemName: "plus")
-                        }
+        }
+        .navigationTitle("Schedule")
+        .toolbar {
+            if #available(iOS 27.0, *) {
+                ToolbarItem(placement: .topBarPinnedTrailing) {
+                    Button { showAddGame = true } label: {
+                        Image(systemName: "plus")
                     }
-                } else {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showAddGame = true } label: {
-                            Image(systemName: "plus")
-                        }
+                }
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showAddGame = true } label: {
+                        Image(systemName: "plus")
                     }
                 }
             }
-            .sheet(isPresented: $showAddGame) {
-                AddGameView(season: season, viewModel: viewModel)
-            }
-            .sheet(item: $entryGame) { game in
-                GameEntryView(game: game, season: season, viewModel: viewModel)
-            }
         }
+    }
+
+    // MARK: - Empty detail
+
+    private var emptyDetail: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "sportscourt")
+                .font(.system(size: 60))
+                .foregroundStyle(.tertiary)
+            Text("Select a game")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text("Tap a game on the other side to plan the positions you'll start.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Rows

@@ -46,64 +46,114 @@ struct HomeView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    // ── Logo + team name ─────────────────────────────
-                    VStack(spacing: 12) {
-                        Button { selectedTab = 4 } label: { logoView }
-                            .buttonStyle(.plain)
-
-                        Text(season.teamName.isEmpty ? "Your Team" : season.teamName)
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(.primary)
-                    }
-                    .padding(.top, 16)
-
-                    // ── Record card ──────────────────────────────────
-                    recordCard
-
-                    // ── Next Game card ───────────────────────────────
-                    nextGameCard
-
-                    // ── Stat leaders (each optional via Settings) ────
-                    if showTopScorers {
-                        leaderSection(
-                            title: "Top Goal Scorers",
-                            icon: "soccerball",
-                            leaders: goalLeaders,
-                            statValue: { $0.totalGoals },
-                            statLabel: "goals"
-                        )
-                    }
-
-                    if showTopAssists {
-                        leaderSection(
-                            title: "Top Assist Leaders",
-                            icon: "hand.thumbsup.fill",
-                            leaders: assistLeaders,
-                            statValue: { $0.totalAssists },
-                            statLabel: "assists"
-                        )
-                    }
-
-                    if showTopGoalies {
-                        leaderSection(
-                            title: "Top Goalies",
-                            icon: "hand.raised.fill",
-                            leaders: goalieLeaders,
-                            statValue: { $0.totalSaves },
-                            statLabel: "saves"
-                        )
-                    }
-
-                    Spacer(minLength: 24)
-                }
-                .padding(.horizontal, 20)
+        HalfOpenSplit(swapInPortrait: true) {
+            NavigationStack {
+                fullScroll
+                    .navigationTitle("Home")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .background(Color(.systemGroupedBackground))
             }
-            .navigationTitle("Home")
-            .navigationBarTitleDisplayMode(.inline)
-            .background(Color(.systemGroupedBackground))
+        } leading: {
+            // Half-open "list" half: stat leaders get the scroll space
+            NavigationStack {
+                leadersScroll
+                    .navigationTitle("Leaders")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .background(Color(.systemGroupedBackground))
+            }
+        } trailing: {
+            // Half-open "detail" half: team identity, record, next game
+            identityPanel
+                .background(Color(.systemGroupedBackground))
+        }
+    }
+
+    // MARK: - Content groups
+
+    private var fullScroll: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                identityBlock
+                recordCard
+                nextGameCard
+                leadersBlock
+                Spacer(minLength: 24)
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    private var identityPanel: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                identityBlock
+                recordCard
+                nextGameCard
+                Spacer(minLength: 24)
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    private var leadersScroll: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                leadersBlock
+                Spacer(minLength: 24)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+        }
+    }
+
+    private var identityBlock: some View {
+        VStack(spacing: 12) {
+            Button { selectedTab = 4 } label: { logoView }
+                .buttonStyle(.plain)
+
+            Text(season.teamName.isEmpty ? "Your Team" : season.teamName)
+                .font(.largeTitle.bold())
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.top, 16)
+    }
+
+    @ViewBuilder
+    private var leadersBlock: some View {
+        if showTopScorers {
+            leaderSection(
+                title: "Top Goal Scorers",
+                icon: "soccerball",
+                leaders: goalLeaders,
+                statValue: { $0.totalGoals },
+                statLabel: "goals"
+            )
+        }
+        if showTopAssists {
+            leaderSection(
+                title: "Top Assist Leaders",
+                icon: "hand.thumbsup.fill",
+                leaders: assistLeaders,
+                statValue: { $0.totalAssists },
+                statLabel: "assists"
+            )
+        }
+        if showTopGoalies {
+            leaderSection(
+                title: "Top Goalies",
+                icon: "hand.raised.fill",
+                leaders: goalieLeaders,
+                statValue: { $0.totalSaves },
+                statLabel: "saves"
+            )
+        }
+        if !showTopScorers && !showTopAssists && !showTopGoalies {
+            Text("Stat leaders are hidden. Enable them in Settings → Display.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.top, 40)
         }
     }
 

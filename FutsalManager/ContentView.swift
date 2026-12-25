@@ -55,5 +55,6 @@ struct MainTabView: View {
         }
         .tint(season.primaryColorAdjusted(for: colorScheme))
         .minimizingTabBar()
+        .observesHalfOpen()
     }
 }

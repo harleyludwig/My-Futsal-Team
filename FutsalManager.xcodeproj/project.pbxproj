@@ -45,6 +45,8 @@
 		B000B006 /* TeamImportExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B006 /* TeamImportExport.swift */; };
 		B000B007 /* AppMarketing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B007 /* AppMarketing.swift */; };
 		B000B008 /* ToolbarMinimize.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B008 /* ToolbarMinimize.swift */; };
+		B000B009 /* HalfOpenSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B009 /* HalfOpenSupport.swift */; };
+		B000B00A /* GameLineupPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B00A /* GameLineupPanel.swift */; };
 		B000C001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F000C001 /* Assets.xcassets */; };
 		B000C002 /* Preview Content in Resources */ = {isa = PBXBuildFile; fileRef = F000C002 /* Preview Content */; };
 		B000D001 /* FormTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000D001 /* FormTemplate.swift */; };
@@ -93,6 +95,8 @@
 		F000B006 /* TeamImportExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamImportExport.swift; sourceTree = "<group>"; };
 		F000B007 /* AppMarketing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMarketing.swift; sourceTree = "<group>"; };
 		F000B008 /* ToolbarMinimize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarMinimize.swift; sourceTree = "<group>"; };
+		F000B009 /* HalfOpenSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HalfOpenSupport.swift; sourceTree = "<group>"; };
+		F000B00A /* GameLineupPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLineupPanel.swift; sourceTree = "<group>"; };
 		F000C001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F000C002 /* Preview Content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Preview Content"; path = "FutsalManager/Preview Content"; sourceTree = SOURCE_ROOT; };
 		F000C003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -146,6 +150,7 @@
 				F0007002 /* GameDetailView.swift */,
 				F0007003 /* GameEntryView.swift */,
 				F0007004 /* ScheduleView.swift */,
+				F000B00A /* GameLineupPanel.swift */,
 			);
 			path = Schedule;
 			sourceTree = "<group>";
@@ -231,6 +236,7 @@
 				F000B006 /* TeamImportExport.swift */,
 				F000B007 /* AppMarketing.swift */,
 				F000B008 /* ToolbarMinimize.swift */,
+				F000B009 /* HalfOpenSupport.swift */,
 				F000B001 /* CameraPicker.swift */,
 				F000B003 /* ColorHex.swift */,
 				F000B004 /* LibraryPicker.swift */,
@@ -350,6 +356,7 @@
 				B000B006 /* TeamImportExport.swift in Sources */,
 				B000B007 /* AppMarketing.swift in Sources */,
 				B000B008 /* ToolbarMinimize.swift in Sources */,
+				B000B009 /* HalfOpenSupport.swift in Sources */,
 				B0006001 /* ArchivedPlayersView.swift in Sources */,
 				B0004001 /* BenchView.swift in Sources */,
 				B000B001 /* CameraPicker.swift in Sources */,
@@ -385,6 +392,7 @@
 				B0006004 /* RosterView.swift in Sources */,
 				B0003002 /* RosterViewModel.swift in Sources */,
 				B0007004 /* ScheduleView.swift in Sources */,
+				B000B00A /* GameLineupPanel.swift in Sources */,
 				B0003003 /* ScheduleViewModel.swift in Sources */,
 				B0002007 /* Season.swift in Sources */,
 				B0008001 /* SettingsView.swift in Sources */,
