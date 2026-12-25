@@ -54,5 +54,6 @@ struct MainTabView: View {
                 .tag(4)
         }
         .tint(season.primaryColorAdjusted(for: colorScheme))
+        .minimizingTabBar()
     }
 }

@@ -44,6 +44,7 @@
 		B000B005 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B005 /* AppSettings.swift */; };
 		B000B006 /* TeamImportExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B006 /* TeamImportExport.swift */; };
 		B000B007 /* AppMarketing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B007 /* AppMarketing.swift */; };
+		B000B008 /* ToolbarMinimize.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000B008 /* ToolbarMinimize.swift */; };
 		B000C001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F000C001 /* Assets.xcassets */; };
 		B000C002 /* Preview Content in Resources */ = {isa = PBXBuildFile; fileRef = F000C002 /* Preview Content */; };
 		B000D001 /* FormTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000D001 /* FormTemplate.swift */; };
@@ -91,6 +92,7 @@
 		F000B005 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		F000B006 /* TeamImportExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamImportExport.swift; sourceTree = "<group>"; };
 		F000B007 /* AppMarketing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMarketing.swift; sourceTree = "<group>"; };
+		F000B008 /* ToolbarMinimize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarMinimize.swift; sourceTree = "<group>"; };
 		F000C001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F000C002 /* Preview Content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Preview Content"; path = "FutsalManager/Preview Content"; sourceTree = SOURCE_ROOT; };
 		F000C003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -228,6 +230,7 @@
 				F000B005 /* AppSettings.swift */,
 				F000B006 /* TeamImportExport.swift */,
 				F000B007 /* AppMarketing.swift */,
+				F000B008 /* ToolbarMinimize.swift */,
 				F000B001 /* CameraPicker.swift */,
 				F000B003 /* ColorHex.swift */,
 				F000B004 /* LibraryPicker.swift */,
@@ -346,6 +349,7 @@
 				B000B005 /* AppSettings.swift in Sources */,
 				B000B006 /* TeamImportExport.swift in Sources */,
 				B000B007 /* AppMarketing.swift in Sources */,
+				B000B008 /* ToolbarMinimize.swift in Sources */,
 				B0006001 /* ArchivedPlayersView.swift in Sources */,
 				B0004001 /* BenchView.swift in Sources */,
 				B000B001 /* CameraPicker.swift in Sources */,
