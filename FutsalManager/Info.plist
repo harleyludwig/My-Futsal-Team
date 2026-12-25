@@ -73,11 +73,6 @@
 	<string>My Futsal Team uses the camera so you can take a photo for each player's profile or your team logo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>My Futsal Team accesses your photo library so you can pick a photo for each player or your team logo.</string>
-	<key>UIDeviceFamily</key>
-	<array>
-		<integer>1</integer>
-		<integer>2</integer>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

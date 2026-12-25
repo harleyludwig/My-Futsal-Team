@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 private struct GoalRow: Identifiable {
     let id = UUID()
@@ -18,6 +19,7 @@ struct GameEntryView: View {
     let viewModel: ScheduleViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.requestReview) private var requestReview
 
     private var primary: Color { season.primaryColorAdjusted(for: colorScheme) }
 
@@ -248,6 +250,13 @@ struct GameEntryView: View {
             goalies: goalieEntries,
             in: season
         )
+
+        // Review prompt: counted once per Save, gated to the 3rd completion
+        // and once per app version. Lives here (not in the view model) so it
+        // only fires on the coach-driven Save path, never from any programmatic
+        // finalize that might happen later.
+        AppMarketing.recordCompletedGameAndMaybeAskForReview(requestReview: requestReview)
+
         dismiss()
     }
 }

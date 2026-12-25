@@ -123,6 +123,16 @@ struct GameDetailView: View {
         }
         .navigationTitle(gameTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(
+                    item: AppMarketing.appStoreURL,
+                    message: Text(AppMarketing.shareMessage)
+                ) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+            }
+        }
     }
 
     private var gameTitle: String {

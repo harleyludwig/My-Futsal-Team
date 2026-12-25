@@ -50,6 +50,7 @@ struct SettingsView: View {
     @State private var seasonExpanded = false
     @State private var displayExpanded = false
     @State private var importExportExpanded = false
+    @State private var aboutExpanded = false
 
     init(season: Season) {
         self.season = season
@@ -69,6 +70,7 @@ struct SettingsView: View {
                 seasonManagementSection
                 importExportSection
                 displaySection
+                aboutSection
             }
             .navigationTitle("Settings")
             .onAppear(perform: syncColorsFromSeason)
@@ -449,6 +451,29 @@ struct SettingsView: View {
                 }
             } label: {
                 sectionHeader(icon: "paintbrush.fill", title: "Display")
+            }
+        }
+    }
+
+    // MARK: - About section (share + rate)
+
+    private var aboutSection: some View {
+        Section {
+            DisclosureGroup(isExpanded: $aboutExpanded) {
+                ShareLink(
+                    item: AppMarketing.appStoreURL,
+                    message: Text(AppMarketing.shareMessage)
+                ) {
+                    Label("Share My Futsal Team", systemImage: "square.and.arrow.up")
+                        .foregroundStyle(primary)
+                }
+
+                Link(destination: AppMarketing.writeReviewURL) {
+                    Label("Rate My Futsal Team", systemImage: "star.fill")
+                        .foregroundStyle(primary)
+                }
+            } label: {
+                sectionHeader(icon: "heart.fill", title: "Share & Rate")
             }
         }
     }

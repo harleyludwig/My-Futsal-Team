@@ -8,4 +8,8 @@ enum AppSettingKeys {
     static let showTopGoalies    = "showTopGoalies"     // default true
     static let courtTutorialDone = "courtTutorialDone"  // default false
     static let colorSchemeMode   = "colorSchemeMode"    // "system" | "light" | "dark"
+
+    // Review-prompt gating (see AppMarketing).
+    static let completedGameCount      = "completedGameCount"       // Int, lifetime
+    static let lastReviewPromptVersion = "lastReviewPromptVersion"  // String, CFBundleShortVersionString we last prompted under
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// Curated emoji picker for coaches who don't have a digital logo file.
 /// Tapping an emoji sets `season.imageMode = "emoji"` + `season.emojiSymbol`,
