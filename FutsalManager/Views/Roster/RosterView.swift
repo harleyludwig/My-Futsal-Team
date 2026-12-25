@@ -86,6 +86,9 @@ struct RosterView: View {
                     }
                 }
             }
+            .reorderPlayersIfAvailable { movingIDs, targetID in
+                applyReorder(movingIDs: movingIDs, before: targetID)
+            }
             .navigationTitle("Roster")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -126,15 +129,6 @@ struct RosterView: View {
                 playerRow(for: player)
             }
             .reorderable()
-            .reorderContainer(for: Player.self, itemID: \.id) { difference in
-                let targetID: UUID? = {
-                    switch difference.destination.position {
-                    case .before(let id): return id
-                    case .end: return nil
-                    }
-                }()
-                applyReorder(movingIDs: difference.sources, before: targetID)
-            }
         } else {
             ForEach(activePlayers) { player in
                 playerRow(for: player)
@@ -144,19 +138,40 @@ struct RosterView: View {
 
     @ViewBuilder
     private func playerRow(for player: Player) -> some View {
-        PlayerRowView(
-            player: player,
-            season: season,
-            goalRank: goalLeaderRanks[player.id]
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { editingPlayer = player }
+        Button { editingPlayer = player } label: {
+            PlayerRowView(
+                player: player,
+                season: season,
+                goalRank: goalLeaderRanks[player.id]
+            )
+        }
+        .buttonStyle(.plain)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 RosterViewModel(context: context).removePlayer(player, from: season)
             } label: {
                 Label("Remove", systemImage: "trash")
             }
+        }
+    }
+}
+
+private extension View {
+    /// Wires up `.reorderContainer(for: Player.self, itemID: \.id)` on iOS 27+.
+    @ViewBuilder
+    func reorderPlayersIfAvailable(onReorder: @escaping (_ movingIDs: [UUID], _ before: UUID?) -> Void) -> some View {
+        if #available(iOS 27.0, *) {
+            self.reorderContainer(for: Player.self, itemID: \.id) { difference in
+                let targetID: UUID? = {
+                    switch difference.destination.position {
+                    case .before(let id): return id
+                    case .end: return nil
+                    }
+                }()
+                onReorder(difference.sources, targetID)
+            }
+        } else {
+            self
         }
     }
 }
