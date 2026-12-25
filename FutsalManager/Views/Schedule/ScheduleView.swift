@@ -89,9 +89,17 @@ struct ScheduleView: View {
             }
             .navigationTitle("Schedule")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAddGame = true } label: {
-                        Image(systemName: "plus")
+                if #available(iOS 27.0, *) {
+                    ToolbarItem(placement: .topBarPinnedTrailing) {
+                        Button { showAddGame = true } label: {
+                            Image(systemName: "plus")
+                        }
+                    }
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showAddGame = true } label: {
+                            Image(systemName: "plus")
+                        }
                     }
                 }
             }

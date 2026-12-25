@@ -93,9 +93,17 @@ struct RosterView: View {
                         Label("Archived", systemImage: "archivebox")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAddPlayer = true } label: {
-                        Image(systemName: "plus")
+                if #available(iOS 27.0, *) {
+                    ToolbarItem(placement: .topBarPinnedTrailing) {
+                        Button { showAddPlayer = true } label: {
+                            Image(systemName: "plus")
+                        }
+                    }
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showAddPlayer = true } label: {
+                            Image(systemName: "plus")
+                        }
                     }
                 }
             }
