@@ -105,6 +105,8 @@ struct CourtView: View {
                     }
                 } else if isRegularWidth && isHalfOpen {
                     duoHalfOpenPortrait(geo: geo)
+                } else if isRegularWidth {
+                    iPadPortrait(geo: geo)
                 } else {
                     portraitLayout(geo: geo)
                 }
@@ -219,6 +221,140 @@ struct CourtView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    /// iPad/Duo fully-open portrait — portrait pitch fills the full height on the left,
+    /// bench runs down the right side as a glass panel.
+    private func iPadPortrait(geo: GeometryProxy) -> some View {
+        // Portrait pitch at its natural 0.65 aspect, sized to full height.
+        let pitchH = geo.size.height
+        let pitchW = min(pitchH * 0.65, geo.size.width * 0.75)
+        let benchW = max(geo.size.width - pitchW, 180)
+
+        return ZStack(alignment: .top) {
+            HStack(spacing: 0) {
+                // Court on the left, full-height
+                ZStack {
+                    CourtFieldView()
+
+                    ForEach(formation.positions) { pos in
+                        let slot = viewModel.slot(for: pos.key, in: season)
+                        Group {
+                            if let slot {
+                                PositionSlotView(
+                                    slot: slot,
+                                    position: pos,
+                                    season: season,
+                                    viewModel: viewModel,
+                                    tokenSize: 80
+                                )
+                            }
+                        }
+                        .position(x: pos.unitX * pitchW, y: pos.unitY * pitchH)
+                    }
+                }
+                .frame(width: pitchW, height: pitchH)
+                .dropDestination(for: DraggablePlayer.self) { items, _ in
+                    guard let dragged = items.first else { return false }
+                    viewModel.handleDropToBench(dragged, in: season)
+                    return true
+                }
+
+                // Vertical bench on the right, glass panel
+                verticalBench(tokenSize: 56)
+                    .frame(width: benchW, height: pitchH - geo.safeAreaInsets.top - 12)
+                    .padding(.horizontal, 12)
+                    .padding(.top, geo.safeAreaInsets.top + 12)
+                    .padding(.bottom, 12)
+            }
+
+            // Top glass overlays on the pitch: team name + formation picker
+            HStack(alignment: .top) {
+                glassCapsule {
+                    Text(season.name)
+                        .font(.headline.weight(.semibold))
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                Button { showFormationPicker = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.grid.2x2")
+                        Text(season.selectedFormation)
+                            .font(.subheadline.weight(.semibold))
+                    }
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .frame(width: pitchW)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .ignoresSafeArea(.container, edges: [.top, .bottom])
+    }
+
+    /// Vertical bench strip used on iPad portrait — tap-to-select + drag-to-bench.
+    private func verticalBench(tokenSize: CGFloat) -> some View {
+        let players = viewModel.benchPlayers(in: season)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Bench")
+                    .font(.headline)
+                Spacer()
+                Text("\(players.count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: tokenSize + 24), spacing: 12)],
+                    spacing: 14
+                ) {
+                    if players.isEmpty {
+                        Text("No subs")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 14)
+                            .padding(.top, 8)
+                    } else {
+                        ForEach(players) { player in
+                            PlayerTokenView(
+                                player: player,
+                                sourceKey: nil,
+                                isOnCourt: false,
+                                isQueued: viewModel.queuedButNotActiveIDs(in: season).contains(player.id),
+                                benchTokenSize: tokenSize,
+                                secondaryColor: season.secondaryColorAdjusted(for: colorScheme)
+                            )
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+            }
+        }
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5)
+        )
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .dropDestination(for: DraggablePlayer.self) { items, _ in
+            guard let dragged = items.first else { return false }
+            viewModel.handleDropToBench(dragged, in: season)
+            return true
+        }
     }
 
     @ViewBuilder

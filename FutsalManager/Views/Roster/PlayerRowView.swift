@@ -26,20 +26,25 @@ struct PlayerRowView: View {
                     }
                     Text(player.name)
                         .font(.body.weight(.medium))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
                 HStack(spacing: 6) {
                     Text(season.formatTrackingValue(player.trackingValue))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     if !player.jerseyNumber.isEmpty {
                         Text("#\(player.jerseyNumber)")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .layoutPriority(1)
                     }
                 }
             }
-
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
 
             // Right-side badges
             HStack(spacing: 6) {

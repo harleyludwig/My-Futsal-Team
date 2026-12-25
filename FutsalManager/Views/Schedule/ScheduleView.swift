@@ -9,6 +9,7 @@ struct ScheduleView: View {
 
     @State private var showAddGame = false
     @State private var entryGame: Game?
+    @State private var editingGame: Game?
     @State private var selectedGameID: UUID?
 
     private var viewModel: ScheduleViewModel { ScheduleViewModel(context: context) }
@@ -43,16 +44,41 @@ struct ScheduleView: View {
     }()
 
     var body: some View {
-        HalfOpenSplit(swapInPortrait: true, alwaysSplitInLandscape: true, leadingFraction: 0.4) {
+        HalfOpenSplit(
+            swapInPortrait: true,
+            alwaysSplitInLandscape: true,
+            alwaysSplitInPortrait: true,
+            leadingFraction: 0.4
+        ) {
             NavigationStack { listContent(selectRowInsteadOfOpen: false) }
         } leading: {
             // Half-open master pane: list, tap to select
             NavigationStack { listContent(selectRowInsteadOfOpen: true) }
         } trailing: {
-            // Half-open detail pane: game-specific lineup planner
+            // Half-open detail pane: lineup planner for upcoming, recap for completed.
             Group {
                 if let game = selectedGame {
-                    GameLineupPanel(game: game, season: season)
+                    if game.status == "completed" {
+                        NavigationStack {
+                            GameDetailView(game: game, season: season)
+                                .toolbar {
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        Button {
+                                            entryGame = game
+                                        } label: {
+                                            Label("Edit Stats", systemImage: "square.and.pencil")
+                                        }
+                                    }
+                                }
+                        }
+                    } else {
+                        GameLineupPanel(
+                            game: game,
+                            season: season,
+                            onEditGame: { editingGame = game },
+                            onCompleteGame: { entryGame = game }
+                        )
+                    }
                 } else {
                     emptyDetail
                 }
@@ -61,6 +87,9 @@ struct ScheduleView: View {
         }
         .sheet(isPresented: $showAddGame) {
             AddGameView(season: season, viewModel: viewModel)
+        }
+        .sheet(item: $editingGame) { game in
+            AddGameView(season: season, viewModel: viewModel, editingGame: game)
         }
         .sheet(item: $entryGame) { game in
             GameEntryView(game: game, season: season, viewModel: viewModel)
@@ -168,6 +197,22 @@ struct ScheduleView: View {
                     }
                 }
             }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                showAddGame = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 56)
+                    .background(Circle().fill(Color.accentColor))
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 20)
+            .padding(.bottom, 24)
+            .accessibilityLabel("Add Game")
         }
     }
 

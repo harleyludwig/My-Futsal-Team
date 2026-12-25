@@ -15,17 +15,21 @@ struct PositionSlotView: View {
     }
 
     var body: some View {
-        VStack(spacing: 3) {
+        // Starter owns the slot's own footprint; queued-sub labels float OFF to the
+        // side (allowsHitTesting false so they don't block drops on neighbors), so
+        // they can't stretch the slot downward and overlap the row of starters below.
+        ZStack(alignment: .top) {
             if let active = queue.first {
-                // Active player — draggable, tappable to rotate
                 activeToken(for: active)
-
-                // Queued players — name only
-                ForEach(Array(queue.dropFirst())) { player in
-                    queueLabel(for: player)
-                }
             } else {
                 emptySlot
+            }
+
+            if queue.count > 1 {
+                let subs = Array(queue.dropFirst())
+                queueSideStack(subs: subs)
+                    .offset(x: (tokenSize / 2) + 8, y: 0)
+                    .allowsHitTesting(false)
             }
         }
         .dropDestination(for: DraggablePlayer.self) { items, _ in
@@ -35,6 +39,17 @@ struct PositionSlotView: View {
         } isTargeted: { targeted in
             isTargeted = targeted
         }
+    }
+
+    /// Queued-sub labels anchored to the right of the starter token, so they don't
+    /// consume vertical space (which would overlap the next row of starters).
+    private func queueSideStack(subs: [Player]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(subs) { player in
+                queueLabel(for: player)
+            }
+        }
+        .fixedSize()
     }
 
     // MARK: - Sub-views

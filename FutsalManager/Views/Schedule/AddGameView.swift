@@ -3,11 +3,17 @@ import SwiftUI
 struct AddGameView: View {
     let season: Season
     let viewModel: ScheduleViewModel
+    /// When non-nil, the form edits this game in place instead of creating a new one.
+    var editingGame: Game? = nil
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
 
     @State private var opponent: String = ""
     @State private var date: Date = nextSaturday(at: 10)
     @State private var location: String = ""
+    @State private var didLoad = false
+
+    private var isEditing: Bool { editingGame != nil }
 
     private var isValid: Bool {
         !opponent.trimmingCharacters(in: .whitespaces).isEmpty
@@ -24,27 +30,41 @@ struct AddGameView: View {
                         .textInputAutocapitalization(.words)
                 }
             }
-            .navigationTitle("Schedule Game")
+            .navigationTitle(isEditing ? "Edit Game" : "Schedule Game")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") { save() }
+                    Button(isEditing ? "Save" : "Add") { save() }
                         .disabled(!isValid)
                 }
+            }
+            .onAppear {
+                guard !didLoad, let game = editingGame else { return }
+                opponent = game.opponentName
+                date = game.date
+                location = game.location
+                didLoad = true
             }
         }
     }
 
     private func save() {
-        viewModel.addScheduledGame(
-            opponent: opponent,
-            date: date,
-            location: location,
-            in: season
-        )
+        if let game = editingGame {
+            game.opponentName = opponent
+            game.date = date
+            game.location = location
+            try? context.save()
+        } else {
+            viewModel.addScheduledGame(
+                opponent: opponent,
+                date: date,
+                location: location,
+                in: season
+            )
+        }
         dismiss()
     }
 

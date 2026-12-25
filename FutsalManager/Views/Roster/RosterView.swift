@@ -64,7 +64,12 @@ struct RosterView: View {
     }
 
     var body: some View {
-        HalfOpenSplit(swapInPortrait: true, alwaysSplitInLandscape: true, leadingFraction: 0.4) {
+        HalfOpenSplit(
+            swapInPortrait: true,
+            alwaysSplitInLandscape: true,
+            alwaysSplitInPortrait: true,
+            leadingFraction: 0.4
+        ) {
             // Full (open / portrait non-split): normal list experience
             NavigationStack { playerListContent(selectRowInsteadOfEdit: false) }
         } leading: {
@@ -141,6 +146,22 @@ struct RosterView: View {
         }
         .navigationDestination(isPresented: $showArchived) {
             ArchivedPlayersView(season: season)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                showAddPlayer = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 56)
+                    .background(Circle().fill(Color.accentColor))
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 20)
+            .padding(.bottom, 24)
+            .accessibilityLabel("Add Player")
         }
     }
 
@@ -231,6 +252,8 @@ private struct PlayerDetailPanel: View {
     let onEdit: () -> Void
     let onArchive: () -> Void
 
+    @Environment(\.modelContext) private var modelContext
+
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
@@ -269,6 +292,10 @@ private struct PlayerDetailPanel: View {
                         .padding(.horizontal, 16)
                 }
 
+                // Form tracking
+                formsSection
+                    .padding(.horizontal, 16)
+
                 // Actions
                 VStack(spacing: 10) {
                     Button(action: onEdit) {
@@ -289,6 +316,87 @@ private struct PlayerDetailPanel: View {
                 .padding(.top, 8)
 
                 Spacer(minLength: 24)
+            }
+        }
+    }
+
+    // MARK: Forms
+
+    private var templates: [FormTemplate] {
+        (season.formTemplates ?? []).sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    private func isSigned(_ template: FormTemplate) -> Bool {
+        (player.formCompletions ?? [])
+            .first(where: { $0.template?.id == template.id })?
+            .isSigned ?? false
+    }
+
+    private func toggleCompletion(for template: FormTemplate) {
+        let existing = (player.formCompletions ?? [])
+            .first(where: { $0.template?.id == template.id })
+        if let completion = existing {
+            completion.isSigned.toggle()
+            completion.signedAt = completion.isSigned ? Date() : nil
+        } else {
+            let completion = FormCompletion(isSigned: true)
+            completion.template = template
+            completion.player = player
+            modelContext.insert(completion)
+        }
+        try? modelContext.save()
+    }
+
+    @ViewBuilder
+    private var formsSection: some View {
+        if templates.isEmpty {
+            EmptyView()
+        } else {
+            let completedCount = templates.filter { isSigned($0) }.count
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("Forms", systemImage: "doc.text")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(completedCount) / \(templates.count)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(completedCount == templates.count ? .green : .secondary)
+                }
+
+                VStack(spacing: 0) {
+                    ForEach(Array(templates.enumerated()), id: \.element.id) { idx, template in
+                        let signed = isSigned(template)
+                        Button {
+                            toggleCompletion(for: template)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: signed ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(signed ? .green : .secondary)
+                                Text(template.name)
+                                    .font(.body)
+                                    .foregroundStyle(signed ? .primary : .secondary)
+                                Spacer()
+                                Text(signed ? "Completed" : "Not completed")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(signed ? .green : .orange)
+                            }
+                            .contentShape(Rectangle())
+                            .padding(.vertical, 10)
+                            .padding(.horizontal, 14)
+                        }
+                        .buttonStyle(.plain)
+
+                        if idx < templates.count - 1 {
+                            Divider().padding(.leading, 48)
+                        }
+                    }
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(Color(.systemBackground))
+                )
             }
         }
     }
