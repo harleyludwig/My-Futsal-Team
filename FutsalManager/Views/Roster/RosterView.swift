@@ -64,7 +64,7 @@ struct RosterView: View {
     }
 
     var body: some View {
-        HalfOpenSplit(swapInPortrait: true) {
+        HalfOpenSplit(swapInPortrait: true, alwaysSplitInLandscape: true, leadingFraction: 0.4) {
             // Full (open / portrait non-split): normal list experience
             NavigationStack { playerListContent(selectRowInsteadOfEdit: false) }
         } leading: {

@@ -43,7 +43,7 @@ struct ScheduleView: View {
     }()
 
     var body: some View {
-        HalfOpenSplit(swapInPortrait: true) {
+        HalfOpenSplit(swapInPortrait: true, alwaysSplitInLandscape: true, leadingFraction: 0.4) {
             NavigationStack { listContent(selectRowInsteadOfOpen: false) }
         } leading: {
             // Half-open master pane: list, tap to select

@@ -61,38 +61,53 @@ private struct HingeChangeIfAvailable: ViewModifier {
 /// nothing ever straddles the hinge.
 struct HalfOpenSplit<Full: View, Leading: View, Trailing: View>: View {
     @Environment(\.isHalfOpen) private var isHalfOpen
+    @Environment(\.horizontalSizeClass) private var hSizeClass
 
     private let full: () -> Full
     private let leading: () -> Leading
     private let trailing: () -> Trailing
     /// When `true`, portrait puts `trailing` on top and `leading` on the bottom.
     /// Landscape order is unchanged (leading left, trailing right).
-    /// Use when the "detail" pane makes more sense near the top screen in table-top portrait.
     private let swapInPortrait: Bool
+    /// When `true`, also split in fully-open landscape on a regular-width device
+    /// (iPad, iPhone Duo inner screen). Half-open still takes precedence.
+    private let alwaysSplitInLandscape: Bool
+    /// Width of the leading pane as a fraction of the total in the fully-open
+    /// landscape split. Half-open always splits down the middle.
+    private let leadingFraction: CGFloat
 
     init(
         swapInPortrait: Bool = false,
+        alwaysSplitInLandscape: Bool = false,
+        leadingFraction: CGFloat = 0.5,
         @ViewBuilder full: @escaping () -> Full,
         @ViewBuilder leading: @escaping () -> Leading,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.swapInPortrait = swapInPortrait
+        self.alwaysSplitInLandscape = alwaysSplitInLandscape
+        self.leadingFraction = max(0.2, min(0.8, leadingFraction))
         self.full = full
         self.leading = leading
         self.trailing = trailing
     }
 
     var body: some View {
-        if isHalfOpen {
-            GeometryReader { geo in
-                if geo.size.width > geo.size.height {
+        GeometryReader { geo in
+            let landscape = geo.size.width > geo.size.height
+            let isRegular = hSizeClass == .regular
+            let shouldSplit = isHalfOpen || (alwaysSplitInLandscape && isRegular && landscape)
+
+            if shouldSplit {
+                if landscape {
+                    let leadWidth = isHalfOpen ? geo.size.width / 2 : geo.size.width * leadingFraction
                     HStack(spacing: 0) {
                         leading()
-                            .frame(width: geo.size.width / 2, height: geo.size.height)
+                            .frame(width: leadWidth, height: geo.size.height)
                             .clipped()
                         Divider()
                         trailing()
-                            .frame(width: geo.size.width / 2, height: geo.size.height)
+                            .frame(width: geo.size.width - leadWidth, height: geo.size.height)
                             .clipped()
                     }
                 } else {
@@ -116,9 +131,9 @@ struct HalfOpenSplit<Full: View, Leading: View, Trailing: View>: View {
                         }
                     }
                 }
+            } else {
+                full()
             }
-        } else {
-            full()
         }
     }
 }

@@ -161,26 +161,74 @@ struct CourtView: View {
         }
     }
 
-    /// iPad landscape — court rotated to fill the screen, bench at bottom
+    /// iPad landscape — court fills the screen, with glass chrome overlaid for team name,
+    /// formation picker, and bench.
     private func iPadLandscape(geo: GeometryProxy) -> some View {
-        let benchH: CGFloat = 108
-        let availH          = geo.size.height - benchH
-
         // Portrait court: cW × cH. After −90° rotation: visual_w = cH, visual_h = cW.
-        let cH = min(geo.size.width, availH / 0.65)
+        // Fit to fill both axes, respecting aspect ratio.
+        let cH = min(geo.size.width, geo.size.height / 0.65)
         let cW = cH * 0.65
 
-        return VStack(spacing: 0) {
-            ZStack {
-                landscapeCourtZStack(cW: cW, cH: cH, tokenSize: 76)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: availH)
+        return ZStack(alignment: .top) {
+            // Full-bleed pitch
+            landscapeCourtZStack(cW: cW, cH: cH, tokenSize: 80)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            BenchView(season: season, viewModel: viewModel, tokenSize: 44)
-                .frame(height: benchH)
-                .padding(.horizontal, 16)
+            // Top chrome: team name (left) + formation chip (right)
+            HStack(alignment: .top) {
+                glassCapsule {
+                    Text(season.name)
+                        .font(.headline.weight(.semibold))
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                Button { showFormationPicker = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.grid.2x2")
+                        Text(season.selectedFormation)
+                            .font(.subheadline.weight(.semibold))
+                    }
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+
+            // Bottom chrome: glass bench strip
+            VStack {
+                Spacer()
+                BenchView(season: season, viewModel: viewModel, tokenSize: 44)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20)
+                            .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5)
+                    )
+                    .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 2)
+            }
         }
+        .toolbar(.hidden, for: .navigationBar)
+        .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    @ViewBuilder
+    private func glassCapsule<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
     }
 
     /// iPhone Duo half-open in PORTRAIT — hinge is horizontal, so the fold splits top/bottom.

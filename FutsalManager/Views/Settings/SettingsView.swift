@@ -91,7 +91,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        HalfOpenSplit(swapInPortrait: true) {
+        HalfOpenSplit(swapInPortrait: true, alwaysSplitInLandscape: true, leadingFraction: 0.35) {
             NavigationStack {
                 Form {
                     teamSection

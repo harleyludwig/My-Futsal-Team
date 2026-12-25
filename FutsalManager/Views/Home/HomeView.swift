@@ -46,7 +46,11 @@ struct HomeView: View {
     }
 
     var body: some View {
-        HalfOpenSplit(swapInPortrait: true) {
+        HalfOpenSplit(
+            swapInPortrait: false,
+            alwaysSplitInLandscape: true,
+            leadingFraction: 0.42
+        ) {
             NavigationStack {
                 fullScroll
                     .navigationTitle("Home")
@@ -54,16 +58,12 @@ struct HomeView: View {
                     .background(Color(.systemGroupedBackground))
             }
         } leading: {
-            // Half-open "list" half: stat leaders get the scroll space
-            NavigationStack {
-                leadersScroll
-                    .navigationTitle("Leaders")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .background(Color(.systemGroupedBackground))
-            }
-        } trailing: {
-            // Half-open "detail" half: team identity, record, next game
+            // Left pane: logo, team name, standings
             identityPanel
+                .background(Color(.systemGroupedBackground))
+        } trailing: {
+            // Right pane: everything else (next game + stat leaders)
+            restPanel
                 .background(Color(.systemGroupedBackground))
         }
     }
@@ -83,26 +83,28 @@ struct HomeView: View {
         }
     }
 
+    /// Left pane: identity + standings only.
     private var identityPanel: some View {
         ScrollView {
             VStack(spacing: 24) {
                 identityBlock
                 recordCard
-                nextGameCard
                 Spacer(minLength: 24)
             }
             .padding(.horizontal, 20)
         }
     }
 
-    private var leadersScroll: some View {
+    /// Right pane: next game card followed by leader lists.
+    private var restPanel: some View {
         ScrollView {
             VStack(spacing: 24) {
+                nextGameCard
+                    .padding(.top, 16)
                 leadersBlock
                 Spacer(minLength: 24)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
         }
     }
 
