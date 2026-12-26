@@ -14,5 +14,5 @@ struct DraggablePlayer: Codable, Transferable {
 }
 
 extension UTType {
-    static let draggablePlayer = UTType(exportedAs: "com.futsalmanager.player")
+    static let draggablePlayer = UTType(exportedAs: "com.futsalmanager.draggableplayer")
 }

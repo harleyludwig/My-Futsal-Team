@@ -226,14 +226,19 @@ struct CourtView: View {
     /// iPad/Duo fully-open portrait — portrait pitch fills the full height on the left,
     /// bench runs down the right side as a glass panel.
     private func iPadPortrait(geo: GeometryProxy) -> some View {
-        // Portrait pitch at its natural 0.65 aspect, sized to full height.
-        let pitchH = geo.size.height
-        let pitchW = min(pitchH * 0.65, geo.size.width * 0.75)
-        let benchW = max(geo.size.width - pitchW, 180)
+        // Leave room at the top for the floating tab bar + status bar so the pitch and
+        // the glass chips never sit behind them.
+        let topInset: CGFloat = geo.safeAreaInsets.top + 88
+        let bottomInset: CGFloat = 16
+        let pitchH = max(geo.size.height - topInset - bottomInset, 300)
+        // Widen the pitch aspect a bit to grow the court; cap so the bench keeps room
+        // for two columns of 48pt tokens.
+        let pitchW = min(pitchH * 0.72, geo.size.width - 160)
+        let benchW = max(geo.size.width - pitchW, 150)
 
         return ZStack(alignment: .top) {
             HStack(spacing: 0) {
-                // Court on the left, full-height
+                // Court on the left
                 ZStack {
                     CourtFieldView()
 
@@ -261,12 +266,12 @@ struct CourtView: View {
                 }
 
                 // Vertical bench on the right, glass panel
-                verticalBench(tokenSize: 56)
-                    .frame(width: benchW, height: pitchH - geo.safeAreaInsets.top - 12)
+                verticalBench(tokenSize: 48)
+                    .frame(width: benchW, height: pitchH)
                     .padding(.horizontal, 12)
-                    .padding(.top, geo.safeAreaInsets.top + 12)
-                    .padding(.bottom, 12)
             }
+            .padding(.top, topInset)
+            .padding(.bottom, bottomInset)
 
             // Top glass overlays on the pitch: team name + formation picker
             HStack(alignment: .top) {
@@ -293,7 +298,7 @@ struct CourtView: View {
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
             }
             .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.top, topInset + 8)
             .frame(width: pitchW)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -318,7 +323,10 @@ struct CourtView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: tokenSize + 24), spacing: 12)],
+                    columns: [
+                        GridItem(.flexible(), spacing: 12),
+                        GridItem(.flexible(), spacing: 12),
+                    ],
                     spacing: 14
                 ) {
                     if players.isEmpty {
