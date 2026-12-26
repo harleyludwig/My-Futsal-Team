@@ -1,5 +1,9 @@
 # My Futsal Team
 
+<p align="center">
+  <img src="docs/roster-ipad.png" alt="My Futsal Team roster on iPad" width="500">
+</p>
+
 A season-long futsal coaching app for iPhone and iPad. Manage the roster, run live games on an interactive court, track stats, and plan lineups across the season. Imports a finished roster from the companion [TryoutDay](https://github.com/harleyludwig/TryoutDay) app at the start of a new season.
 
 ## Platforms
